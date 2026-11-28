@@ -23,7 +23,7 @@
 <script>
 window.AKOO = {
   lang: 'fr', voice: 'fr', name: 'Français',
-  levels: { 0: 'Start here', 1: 'A1 · Beginner' },
+  levels: { 0: 'Start here', 1: 'A1 · Beginner', 2: 'A2 · Elementary' },
   ui: {
     listen: 'écouter', listenLabel: 'Écouter', novoice: 'No French voice was found on this device, so the ▶ écouter buttons are hidden.',
     quiz: { correct: 'correct', perfect: 'parfait\u202f!', again: 'Encore', right: 'Bravo.', wrong: 'Pas tout à fait.', check: 'Vérifier', undo: 'Retour' },
@@ -59,7 +59,7 @@ window.AKOO = {
   <aside id="side" aria-label="Lessons menu">
     <button type="button" class="btn ghost closebtn" id="closebtn" aria-label="Close lessons menu">Close ✕</button>
     <div class="brand">
-      <span class="eyebrow">Français · A1 · one rule a week</span>
+      <span class="eyebrow">Français · A1 → A2 · one rule a week</span>
       <h1><a href="../" class="home">Akoo</a></h1>
       <p><i>Akoo</i> means parrot. If a parrot can learn to talk, so can you, with the right material and direction. Start French from zero: each grammar rule is a small painted world you can poke at, with spoken examples and a five-question quiz.</p>
       <p class="protect"><a href="#akoo/protect">🦜 Wild grey parrots are endangered. See how to help →</a></p>
@@ -105,6 +105,7 @@ window.AKOO = {
 <script src="../shared/review.js"></script>
 <script src="scenes/start.js"></script>
 <script src="scenes/a1.js"></script>
+<script src="scenes/a2.js"></script>
 <script src="../shared/ui.js"></script>
 <script src="../shared/feedback.js"></script>
 <script src="../shared/offline.js"></script>
