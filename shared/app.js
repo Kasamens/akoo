@@ -561,11 +561,12 @@
   const VKEY = 'akoo:voice';  // the voice a visitor picked, per course language, kept on this device only
   const lc = v => String(v.lang).replace('_', '-').toLowerCase();
   // Apple lists novelty voices (Eddy, Grandpa, Rocko …) first and its basic voices are robotic, so rank:
-  // natural / premium / enhanced voices and Google's voices first, the main region over others, novelty voices last
+  // Google's voice first wherever the browser has one (Chrome: "Google français", "Google Deutsch"),
+  // then natural / premium / enhanced voices, the main region over others, novelty voices last
   const NOVELTY = /^(eddy|flo|grandma|grandpa|jacques|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|junior|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
   const vscore = v => (lc(v) === VMAIN.toLowerCase() ? 100 : 0)
     + (/premium|enhanced|natural|neural/i.test(v.name) ? 60 : 0)
-    + (/google/i.test(v.name) ? 50 : /microsoft/i.test(v.name) ? 20 : 0)
+    + (/google/i.test(v.name) ? 300 : /microsoft/i.test(v.name) ? 20 : 0) // 300: Google beats any other voice, even a premium one
     - (NOVELTY.test(v.name) ? 200 : 0);
   let vlist = [];
   const saved = () => { try { return (JSON.parse(localStorage.getItem(VKEY)) || {})[VLANG] || null; } catch (e) { return null; } };
