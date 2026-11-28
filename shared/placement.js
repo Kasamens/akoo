@@ -13,7 +13,7 @@
   const MM = window.MM, G = window.GK;
   if (!MM || !MM.page || !G) return;
 
-  const PER = 10, PASS = 7;
+  const PER = 15, PASS = 11; // 11 of 15 is about 70%, the usual pass mark
   const LEVELS = (window.AKOO && window.AKOO.levels) || { 1: 'A1', 2: 'A2', 3: 'B1' };
   const short = w => String(LEVELS[w] || '').split('·')[0].trim() || `Level ${w}`;
   const wk = s => `Week ${s.day}`;
@@ -64,12 +64,12 @@
 
   MM.page({
     id: 'placement', label: 'Akoo', title: 'Where do I start?',
-    tagline: 'Up to 30 grammar questions, level by level, taken from the lessons themselves. Pass a level and you climb a step.',
+    tagline: 'Up to 45 grammar questions, level by level, taken from the lessons themselves. Pass a level and you climb a step.',
     prompt: `Answer ${PER} questions for each level. ${PASS} right and you climb to the next step.`,
     body: `<section id="ptest"><h2>Placement test</h2><div data-placement></div></section>
 <section><h2>How it works</h2>
   <p>Like the placement tests language schools use, it’s multiple choice and goes level by level. Each level asks <b>${PER} grammar questions</b>, taken from lessons spread across the level. Get <b>${PASS} or more</b> right and you move up; the test stops at the first level you don’t pass. Then you get a starting week: the first lesson you missed there, or the start of the level if half or more of it was new.</p>
-  <p>It takes about 10 to 15 minutes, nothing is saved, and you can take it again any time for different questions. It’s a guide, not a grade: if a lesson feels easy, skim it and move on. It tests grammar only, not vocabulary, listening or speaking.</p>
+  <p>It takes about 15 to 25 minutes, nothing is saved, and you can take it again any time for different questions. It’s a guide, not a grade: if a lesson feels easy, skim it and move on. It tests grammar only, not vocabulary, listening or speaking.</p>
 </section>`,
     mount(ctx) {
       const K = G.kit(ctx);
