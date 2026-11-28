@@ -636,6 +636,7 @@
     const finish = (li, ok, q) => {
       done++; if (ok) score++;
       if (window.AkooReview) AkooReview.record(q.lesson || lessonId, q, ok); // missed questions come back on a spaced schedule
+      if (q.onAnswer) q.onAnswer(ok); // e.g. the placement test scoring each level
       li.classList.add(ok ? 'right' : 'wrong');
       if (ok && !reduce) { li.classList.remove('splash'); void li.offsetWidth; li.classList.add('splash'); }
       const why = li.querySelector('.why');
