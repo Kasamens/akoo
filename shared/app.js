@@ -720,15 +720,44 @@
   const WEEKS = CFG.levels || { 0: "Start here", 1: "A1 · Beginner", 2: "A2 · Elementary", 3: "B1 · Intermediate" };
   const wk = s => s.label || (s.day ? `Wk ${s.day}` : "Intro");
 
+  // Each level folds open and shut (idea from learner feedback AK-0003). Which levels are open is remembered per course;
+  // on a first visit only "Start here" and the level of the lesson being shown are open.
+  const FOLD_KEY = `akoo:${CFG.lang || 'x'}:open`;
+  const foldGet = () => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY)); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
+  const foldSave = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify([...nav.querySelectorAll('details.wk[open]')].map(d => d.dataset.week))); } catch (e) { /* not saved */ } };
+  function openLevelOf(id) {
+    const a = nav.querySelector(`a[data-id="${CSS.escape(id)}"]`), d = a && a.closest('details.wk');
+    if (d && !d.open) { d.open = true; foldSave(); }
+  }
+
+  // the "About Akoo" group under the levels: the site's information pages in one place (also from AK-0003)
+  const INFO = [
+    ['#akoo', 'How Akoo works'],
+    ['#akoo/protect', 'Help the grey parrots'],
+    ['../thanks/', 'Thanks'],
+    ['../privacy/', 'Privacy'],
+    ['../', 'All languages'],
+  ];
+
   function buildNav() {
     scenes.sort((a, b) => a.day - b.day);
+    const saved = foldGet(), first = decodeURIComponent(location.hash.slice(1)).split('/')[0];
+    const cur = scenes.find(s => s.id === first), curWeek = cur ? cur.week : 0;
     let html = '';
     Object.keys(WEEKS).map(Number).forEach(w => {
-      html += `<div class="wk" data-week="${w}"><span class="eyebrow">${WEEKS[w]}<span class="cnt"></span></span><ol>`;
+      const open = saved ? saved.includes(String(w)) : (w === 0 || w === curWeek);
+      html += `<details class="wk" data-week="${w}"${open ? ' open' : ''}><summary><span class="eyebrow">${WEEKS[w]}<span class="cnt"></span></span></summary><ol>`;
       scenes.filter(s => s.week === w).forEach(s => { html += `<li><a href="#${s.id}" data-id="${s.id}"><span class="d">${wk(s)}</span><span class="t">${s.title}</span><span class="mk" aria-hidden="true"></span></a></li>`; });
-      html += '</ol></div>';
+      html += '</ol></details>';
     });
+    const infoOpen = saved ? saved.includes('info') : false;
+    html += `<details class="wk info" data-week="info"${infoOpen ? ' open' : ''}><summary><span class="eyebrow">About Akoo</span></summary><ol>`
+      + INFO.map(([href, t]) => `<li><a href="${href}"><span class="t">${t}</span></a></li>`).join('')
+      + `<li><button type="button" class="navfb"><span class="t">Send feedback</span></button></li></ol></details>`;
     nav.innerHTML = html;
+    nav.querySelectorAll('details.wk').forEach(d => d.addEventListener('toggle', foldSave));
+    // feedback.js loads after this file, so look it up on click
+    nav.querySelector('.navfb').addEventListener('click', () => { if (window.AkooFeedback) AkooFeedback.open('site'); });
     paintProgress();
   }
 
@@ -746,7 +775,7 @@
       a.title = note ? note[0].toUpperCase() + note.slice(1) : '';
       a.setAttribute('aria-label', `${a.querySelector('.d').textContent} ${a.querySelector('.t').textContent}${note ? ', ' + note : ''}`);
     });
-    nav.querySelectorAll('.wk[data-week]').forEach(w => {
+    nav.querySelectorAll('.wk[data-week]:not(.info)').forEach(w => {
       const cnt = w.querySelector('.cnt'), links = w.querySelectorAll('a[data-id]');
       if (w.dataset.week === '0') { cnt.textContent = ''; return; }
       const n = [...links].filter(a => a.classList.contains('is-done')).length;
@@ -794,6 +823,7 @@
     if (window.AkooProgress && !isPage) window.AkooProgress.open(s.id, s.id !== 'akoo');
     paintContinue(s);
     nav.querySelectorAll('a[data-id]').forEach(a => a.setAttribute('aria-current', a.dataset.id === s.id ? 'page' : 'false'));
+    if (!isPage) openLevelOf(s.id); // the lesson being shown is never hidden in a folded level
     const mcur = document.getElementById('mcur'); if (mcur) mcur.textContent = `${wk(s)} · ${s.title}`;
     const i = scenes.indexOf(s);
     const prev = isPage ? null : scenes[i - 1], next = isPage ? null : scenes[i + 1];

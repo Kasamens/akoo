@@ -1,6 +1,14 @@
 {
-  "updated": "2026-11-25",
+  "updated": "2026-11-28",
   "entries": [
+    {
+      "id": "AK-0003",
+      "date": "2026-11-28",
+      "course": "site",
+      "lesson": "Lessons menu",
+      "change": "Each level in the lessons menu now folds open and shut, and the site's information pages sit together in an \"About Akoo\" group in the sidebar.",
+      "name": "Zeik for the freaks"
+    },
     {
       "id": "CALL-001",
       "date": "2026-11-25",
