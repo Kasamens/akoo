@@ -18,7 +18,7 @@
  * - Anything else (GoatCounter, the feedback form) is not touched.
  */
 // precache:begin (written by tools/pages/build.mjs)
-const VERSION = '88debce6f3';
+const VERSION = '979966d35d';
 const PRECACHE = [
   "./",
   "manifest.webmanifest",
@@ -69,6 +69,7 @@ const PRECACHE = [
   "de/podcast/index.json",
   "fr/",
   "fr/scenes/a1.js",
+  "fr/scenes/a2.js",
   "fr/scenes/start.js",
   "privacy/",
   "thanks/",
@@ -104,7 +105,15 @@ const PRECACHE = [
   "fr/l/questions/",
   "fr/l/aller-futur/",
   "fr/l/partitif/",
-  "fr/l/possessifs/"
+  "fr/l/possessifs/",
+  "fr/l/passe-compose/",
+  "fr/l/passe-compose-etre/",
+  "fr/l/imparfait/",
+  "fr/l/pronominaux/",
+  "fr/l/pronoms-cod/",
+  "fr/l/y-en/",
+  "fr/l/comparatif/",
+  "fr/l/futur-simple/"
 ];
 // precache:end
 

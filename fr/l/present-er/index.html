@@ -27,7 +27,7 @@
 <script>
 window.AKOO = {
   lang: 'fr', voice: 'fr', name: 'Français',
-  levels: { 0: 'Start here', 1: 'A1 · Beginner' },
+  levels: { 0: 'Start here', 1: 'A1 · Beginner', 2: 'A2 · Elementary' },
   ui: {
     listen: 'écouter', listenLabel: 'Écouter', novoice: 'No French voice was found on this device, so the ▶ écouter buttons are hidden.',
     quiz: { correct: 'correct', perfect: 'parfait\u202f!', again: 'Encore', right: 'Bravo.', wrong: 'Pas tout à fait.', check: 'Vérifier', undo: 'Retour' },
@@ -63,7 +63,7 @@ window.AKOO = {
   <aside id="side" aria-label="Lessons menu">
     <button type="button" class="btn ghost closebtn" id="closebtn" aria-label="Close lessons menu">Close ✕</button>
     <div class="brand">
-      <span class="eyebrow">Français · A1 · one rule a week</span>
+      <span class="eyebrow">Français · A1 → A2 · one rule a week</span>
       <h1><a href="../" class="home">Akoo</a></h1>
       <p><i>Akoo</i> means parrot. If a parrot can learn to talk, so can you, with the right material and direction. Start French from zero: each grammar rule is a small painted world you can poke at, with spoken examples and a five-question quiz.</p>
       <p class="protect"><a href="#akoo/protect">🦜 Wild grey parrots are endangered. See how to help →</a></p>
@@ -71,7 +71,7 @@ window.AKOO = {
       <div class="langpick"></div>
       <button type="button" class="btn ghost themebtn" id="themebtn">Daylight</button>
     </div>
-    <nav id="nav" aria-label="Lessons by level and week"><div class="wk" data-week="0"><span class="eyebrow">Start here</span><ol><li><a href="./" data-id="akoo"><span class="d">Intro</span><span class="t">Learn like a parrot</span></a></li></ol></div><div class="wk" data-week="1"><span class="eyebrow">A1 · Beginner</span><ol><li><a href="l/present-er/" data-id="present-er"><span class="d">Wk 1</span><span class="t">Le présent</span></a></li><li><a href="l/articles/" data-id="articles"><span class="d">Wk 2</span><span class="t">Le, la, un, une</span></a></li><li><a href="l/adjectifs/" data-id="adjectifs"><span class="d">Wk 3</span><span class="t">Les adjectifs</span></a></li><li><a href="l/negation/" data-id="negation"><span class="d">Wk 4</span><span class="t">Ne … pas</span></a></li><li><a href="l/questions/" data-id="questions"><span class="d">Wk 5</span><span class="t">Poser une question</span></a></li><li><a href="l/aller-futur/" data-id="aller-futur"><span class="d">Wk 6</span><span class="t">Aller + infinitif</span></a></li><li><a href="l/partitif/" data-id="partitif"><span class="d">Wk 7</span><span class="t">Au, du, de la</span></a></li><li><a href="l/possessifs/" data-id="possessifs"><span class="d">Wk 8</span><span class="t">Mon, ma, mes</span></a></li></ol></div></nav>
+    <nav id="nav" aria-label="Lessons by level and week"><div class="wk" data-week="0"><span class="eyebrow">Start here</span><ol><li><a href="./" data-id="akoo"><span class="d">Intro</span><span class="t">Learn like a parrot</span></a></li></ol></div><div class="wk" data-week="1"><span class="eyebrow">A1 · Beginner</span><ol><li><a href="l/present-er/" data-id="present-er"><span class="d">Wk 1</span><span class="t">Le présent</span></a></li><li><a href="l/articles/" data-id="articles"><span class="d">Wk 2</span><span class="t">Le, la, un, une</span></a></li><li><a href="l/adjectifs/" data-id="adjectifs"><span class="d">Wk 3</span><span class="t">Les adjectifs</span></a></li><li><a href="l/negation/" data-id="negation"><span class="d">Wk 4</span><span class="t">Ne … pas</span></a></li><li><a href="l/questions/" data-id="questions"><span class="d">Wk 5</span><span class="t">Poser une question</span></a></li><li><a href="l/aller-futur/" data-id="aller-futur"><span class="d">Wk 6</span><span class="t">Aller + infinitif</span></a></li><li><a href="l/partitif/" data-id="partitif"><span class="d">Wk 7</span><span class="t">Au, du, de la</span></a></li><li><a href="l/possessifs/" data-id="possessifs"><span class="d">Wk 8</span><span class="t">Mon, ma, mes</span></a></li></ol></div><div class="wk" data-week="2"><span class="eyebrow">A2 · Elementary</span><ol><li><a href="l/passe-compose/" data-id="passe-compose"><span class="d">Wk 9</span><span class="t">Le passé composé</span></a></li><li><a href="l/passe-compose-etre/" data-id="passe-compose-etre"><span class="d">Wk 10</span><span class="t">Le passé composé avec être</span></a></li><li><a href="l/imparfait/" data-id="imparfait"><span class="d">Wk 11</span><span class="t">L’imparfait</span></a></li><li><a href="l/pronominaux/" data-id="pronominaux"><span class="d">Wk 12</span><span class="t">Les verbes pronominaux</span></a></li><li><a href="l/pronoms-cod/" data-id="pronoms-cod"><span class="d">Wk 13</span><span class="t">Le, la, les: object pronouns</span></a></li><li><a href="l/y-en/" data-id="y-en"><span class="d">Wk 14</span><span class="t">Y et en</span></a></li><li><a href="l/comparatif/" data-id="comparatif"><span class="d">Wk 15</span><span class="t">Comparer: plus, moins, aussi</span></a></li><li><a href="l/futur-simple/" data-id="futur-simple"><span class="d">Wk 16</span><span class="t">Le futur simple</span></a></li></ol></div></nav>
     <section class="prog" aria-labelledby="progh">
       <h3 class="eyebrow" id="progh">Your progress</h3>
       <p class="progsum" id="progsum"></p>
@@ -147,6 +147,7 @@ window.AKOO = {
 <script src="../shared/review.js"></script>
 <script src="scenes/start.js"></script>
 <script src="scenes/a1.js"></script>
+<script src="scenes/a2.js"></script>
 <script src="../shared/ui.js"></script>
 <script src="../shared/feedback.js"></script>
 <script src="../shared/offline.js"></script>
