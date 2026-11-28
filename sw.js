@@ -17,7 +17,7 @@
  * - Anything else (GoatCounter, the feedback form) is not touched.
  */
 // precache:begin (written by tools/pages/build.mjs)
-const VERSION = 'c8de428c5a';
+const VERSION = '4d3cf7f448';
 const PRECACHE = [
   "./",
   "manifest.webmanifest",
