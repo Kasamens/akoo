@@ -71,12 +71,6 @@ aside { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); displ
 .wk .navfb:hover { background: var(--surface); }
 .wk .navfb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .wk > summary::before { transition: none; } }
-@media (max-width: 900px) {   /* phones keep the plain, always-open lessons list */
-  .wk > summary { cursor: default; padding: 0; margin: 0; }
-  .wk > summary:hover { background: none; }
-  .wk > summary::before { display: none; }
-  .wk.info { display: none; }
-}
 
 /* desktop: Reddit-style collapsible sidebar (shared/ui.js). A thin line marks the sidebar's edge, with a round
    button sitting on it; collapsed, the sidebar shrinks to a rail holding just the button. */

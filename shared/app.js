@@ -722,25 +722,22 @@
 
   // Each level folds open and shut (idea from learner feedback AK-0003). Which levels are open is remembered per course;
   // on a first visit only "Start here" and the level of the lesson being shown are open.
-  // Folding is a desktop feature: on phones (the drawer) every level stays open, as before, and "About Akoo" is hidden.
   const FOLD_KEY = `akoo:${CFG.lang || 'x'}:open`;
-  const narrow = window.matchMedia('(max-width: 900px)');
   const foldGet = () => { try { const v = JSON.parse(localStorage.getItem(FOLD_KEY)); return Array.isArray(v) ? v : null; } catch (e) { return null; } };
-  const foldSave = () => { if (narrow.matches) return; try { localStorage.setItem(FOLD_KEY, JSON.stringify([...nav.querySelectorAll('details.wk[open]')].map(d => d.dataset.week))); } catch (e) { /* not saved */ } };
-  // set each level open or shut for the current screen: all open on a phone, the saved (or default) state on desktop
+  const foldSave = () => { try { localStorage.setItem(FOLD_KEY, JSON.stringify([...nav.querySelectorAll('details.wk[open]')].map(d => d.dataset.week))); } catch (e) { /* not saved */ } };
+  // set each level open or shut: the saved state, or on a first visit only "Start here" and the current lesson's level
   function applyFold() {
     const saved = foldGet(), first = decodeURIComponent(location.hash.slice(1)).split('/')[0];
     const cur = scenes.find(s => s.id === first), curWeek = String(cur ? cur.week : 0);
     nav.querySelectorAll('details.wk').forEach(d => {
       const w = d.dataset.week;
-      d.open = narrow.matches ? w !== 'info' : saved ? saved.includes(w) : (w === '0' || w === curWeek);
+      d.open = saved ? saved.includes(w) : (w === '0' || w === curWeek);
     });
-    if (cur && !narrow.matches) openLevelOf(cur.id);
+    if (cur) openLevelOf(cur.id);
   }
-  narrow.addEventListener('change', applyFold);
   function openLevelOf(id) {
     const a = nav.querySelector(`a[data-id="${CSS.escape(id)}"]`), d = a && a.closest('details.wk');
-    if (d && !d.open && !narrow.matches) { d.open = true; foldSave(); }
+    if (d && !d.open) { d.open = true; foldSave(); }
   }
 
   // the "About Akoo" group under the levels: the site's information pages in one place (also from AK-0003)
@@ -766,8 +763,6 @@
     nav.innerHTML = html;
     applyFold();
     nav.querySelectorAll('details.wk').forEach(d => d.addEventListener('toggle', foldSave));
-    // on a phone the level headings are plain headings again: tapping them doesn't fold anything
-    nav.addEventListener('click', e => { if (narrow.matches && e.target.closest('summary')) e.preventDefault(); });
     // feedback.js loads after this file, so look it up on click
     nav.querySelector('.navfb').addEventListener('click', () => { if (window.AkooFeedback) AkooFeedback.open('site'); });
     paintProgress();
