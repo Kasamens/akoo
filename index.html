@@ -46,6 +46,15 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
 .course .go { color: var(--warm); font-weight: 600; }
 .course .mine { color: var(--good); font-size: 0.88rem; font-weight: 600; }
 .course .mine:empty { display: none; }
+.placecard { cursor: pointer; }
+.placecard summary { display: grid; gap: 10px; list-style: none; }
+.placecard summary::-webkit-details-marker { display: none; }
+.placecard summary:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 6px; border-radius: 6px; }
+.placecard[open] .go { display: none; }
+.placecard .pick { color: var(--fg); font-weight: 600; margin-top: 4px; }
+.pickrow { display: flex; gap: 10px; flex-wrap: wrap; }
+.pickrow .langbtn { display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px; border: 1px solid var(--warm); border-radius: 10px; color: var(--warm); font-weight: 600; text-decoration: none; }
+.pickrow .langbtn:hover { background: var(--warm); color: var(--bg); }
 .foot { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; color: var(--muted); font-size: 0.9rem; }
 .foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
 .foot a:hover { text-decoration: underline; }
@@ -56,7 +65,7 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
     <span class="eyebrow">A1 → A2 → B1 · one rule a week</span>
     <h1>Akoo</h1>
   </header>
-  <p class="lede"><i>Akoo</i> means parrot in Twi. If a parrot can learn to talk, so can you, with the right material and direction. Each grammar rule is a small painted 3D world you can poke at, with spoken examples and a five-question quiz. Pick a language:</p>
+  <p class="lede"><i>Akoo</i> means parrot in Twi. If a parrot can learn to talk, so can you, with the right material and direction. Each grammar rule is a small painted 3D world you can poke at, with spoken examples and a five-question quiz. Pick a language, or find your level:</p>
   <div class="courses">
     <a class="course" href="de/" lang="en">
       <span class="flag" aria-hidden="true">🇩🇪</span>
@@ -69,9 +78,22 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
       <span class="flag" aria-hidden="true">🇫🇷</span>
       <h2 lang="fr">Français</h2>
       <p>French from zero: 24 lessons from A1 to B1.</p>
-      <p class="mine" data-lang="fr" data-total="8"></p>
+      <p class="mine" data-lang="fr" data-total="24"></p>
       <span class="go">Start French →</span>
     </a>
+    <details class="course placecard" lang="en">
+      <summary>
+        <span class="flag" aria-hidden="true">🧭</span>
+        <h2>Placement test</h2>
+        <p>Already know some? Up to 30 questions, about 10 to 15 minutes, to find the week to start at.</p>
+        <span class="go">Take the test →</span>
+      </summary>
+      <p class="pick">Which language?</p>
+      <div class="pickrow">
+        <a class="langbtn" href="de/#placement"><span aria-hidden="true">🇩🇪</span> German</a>
+        <a class="langbtn" href="fr/#placement"><span aria-hidden="true">🇫🇷</span> French</a>
+      </div>
+    </details>
   </div>
   <p class="foot"><span>Progress is saved in this browser only, separately for each language.</span><a href="de/#akoo/protect">🦜 Wild grey parrots are endangered. See how to help →</a><span data-fb-slot></span><a href="thanks/">Thanks to learners</a><a href="privacy/">Privacy</a></p>
 </main>
