@@ -8,7 +8,7 @@ Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 ## What's in it
 
 - **German course** (`/de`): 25 weekly lessons across A1, A2 and B1, plus a "Learn like a parrot" introduction.
-- **French course** (`/fr`): 16 weekly lessons across A1 and A2, with B1 to follow.
+- **French course** (`/fr`): 24 weekly lessons from A1 to B1.
 - **Interactive scenes:** each rule is an interactive scene, e.g. word blocks that swap places to show verb-second word order.
 - **Audio:** example sentences are read aloud with the browser's speech synthesis.
 - **Hören podcast:** short A1 episodes (two speakers, with a translation toggle) that follow one character's story.
