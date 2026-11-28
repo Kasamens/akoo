@@ -14,11 +14,10 @@
  *   time the learner presses play (the player uses preload="none", so no audio is requested
  *   before that) or when they press "Save for offline". Seeking in a saved episode is served
  *   from the cache with proper 206 range responses.
- * - Fonts and Three.js from CDNs (until they are self-hosted): stale-while-revalidate.
  * - Anything else (GoatCounter, the feedback form) is not touched.
  */
 // precache:begin (written by tools/pages/build.mjs)
-const VERSION = '48934ba58a';
+const VERSION = '23b3e50c77';
 const PRECACHE = [
   "./",
   "manifest.webmanifest",
@@ -119,8 +118,6 @@ const PRECACHE = [
 
 const SHELL = `akoo-shell-${VERSION}`;
 const MEDIA = 'akoo-media-v1'; // also named in shared/offline.js
-const CDN = 'akoo-cdn-v1';
-const CDN_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 const SCOPE = new URL('./', self.location).href;
 
 self.addEventListener('install', event => {
@@ -135,7 +132,8 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('akoo-shell-') && k !== SHELL) await caches.delete(k);
+    // old shells, and the CDN cache from before fonts and Three.js were self-hosted
+    for (const k of await caches.keys()) if ((k.startsWith('akoo-shell-') && k !== SHELL) || k === 'akoo-cdn-v1') await caches.delete(k);
     await self.clients.claim();
   })());
 });
@@ -147,7 +145,7 @@ self.addEventListener('fetch', event => {
   if (req.url.startsWith(SCOPE)) {
     if (url.pathname.endsWith('.m4a')) event.respondWith(media(event));
     else event.respondWith(site(event));
-  } else if (CDN_HOSTS.includes(url.hostname)) event.respondWith(cdn(event));
+  }
 });
 
 // ------------------------------------------------------------------ site files: network first
@@ -226,14 +224,4 @@ async function media(event) {
   // A partial request (Safari probes bytes=0-1 first): pass it through and save the file alongside.
   event.waitUntil(saveOnce(url));
   return fetch(req);
-}
-
-// ------------------------------------------------------------------ CDN fonts / Three.js
-async function cdn(event) {
-  const cache = await caches.open(CDN);
-  const hit = await cache.match(event.request);
-  const net = fetch(event.request);
-  event.waitUntil(net.then(res => { if (res.ok || res.type === 'opaque') return cache.put(event.request, res.clone()); }).catch(() => {}));
-  if (hit) return hit;
-  return net;
 }
