@@ -558,58 +558,27 @@
   const VLANG = (CFG.voice || 'de').toLowerCase();
   const VMAIN = { de: 'de-DE', fr: 'fr-FR' }[VLANG] || VLANG;
   let deVoice = null; // the course-language voice (name kept from the German-only days)
-  const VKEY = 'akoo:voice';  // the voice a visitor picked, per course language, kept on this device only
   const lc = v => String(v.lang).replace('_', '-').toLowerCase();
-  // Apple lists novelty voices (Eddy, Grandpa, Rocko …) first and its basic voices are robotic, so rank:
-  // Google's voice first wherever the browser has one (Chrome: "Google français", "Google Deutsch"),
-  // then natural / premium / enhanced voices, the main region over others, novelty voices last
+  // One voice per language, no menu: Google's (Chrome's "Google français" / "Google Deutsch") wherever the
+  // browser has it. Browsers without Google voices (Safari, iPhone, Firefox) get their best built-in voice:
+  // natural / premium / enhanced first, the main region over others, Apple's novelty voices (Eddy, Grandpa …) never.
   const NOVELTY = /^(eddy|flo|grandma|grandpa|jacques|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|junior|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
-  const vscore = v => (lc(v) === VMAIN.toLowerCase() ? 100 : 0)
+  const vscore = v => (/google/i.test(v.name) ? 1000 : 0)
+    + (lc(v) === VMAIN.toLowerCase() ? 100 : 0)
     + (/premium|enhanced|natural|neural/i.test(v.name) ? 60 : 0)
-    + (/google/i.test(v.name) ? 300 : /microsoft/i.test(v.name) ? 20 : 0) // 300: Google beats any other voice, even a premium one
+    + (/microsoft/i.test(v.name) ? 20 : 0)
     - (NOVELTY.test(v.name) ? 200 : 0);
-  let vlist = [];
-  const saved = () => { try { return (JSON.parse(localStorage.getItem(VKEY)) || {})[VLANG] || null; } catch (e) { return null; } };
+  try { localStorage.removeItem('akoo:voice'); } catch (e) { /* the old Voice menu's saved choice is no longer used */ }
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
-    vlist = window.speechSynthesis.getVoices().filter(v => lc(v) === VLANG || lc(v).startsWith(VLANG + '-')).sort((a, b) => vscore(b) - vscore(a));
-    const want = saved();
-    deVoice = (want && vlist.find(v => v.name === want)) || vlist[0] || null;
+    const list = window.speechSynthesis.getVoices().filter(v => lc(v) === VLANG || lc(v).startsWith(VLANG + '-')).sort((a, b) => vscore(b) - vscore(a));
+    deVoice = list[0] || null;
     document.documentElement.classList.toggle('has-voice', !!deVoice);
-    paintVoicePick();
-  }
-  // a small "Voice" menu under the theme button, so anyone can swap a voice that sounds wrong on their device
-  const VSAMPLE = { de: 'Hallo, ich heiße Akoo.', fr: 'Bonjour, je m’appelle Akoo.' }[VLANG] || 'Akoo';
-  function paintVoicePick() {
-    const anchor = document.getElementById('themebtn');
-    if (!anchor) return;
-    let box = document.getElementById('voicepick');
-    if (!vlist.length) { if (box) box.hidden = true; return; }
-    if (!box) {
-      box = document.createElement('label'); box.id = 'voicepick'; box.className = 'voicepick';
-      box.innerHTML = '<span class="eyebrow">Voice</span><select></select>';
-      anchor.insertAdjacentElement('afterend', box);
-      box.querySelector('select').addEventListener('change', e => {
-        const all = (() => { try { return JSON.parse(localStorage.getItem(VKEY)) || {}; } catch (_) { return {}; } })();
-        all[VLANG] = e.target.value;
-        try { localStorage.setItem(VKEY, JSON.stringify(all)); } catch (_) { /* private mode: keep it for this visit */ }
-        deVoice = vlist.find(v => v.name === e.target.value) || deVoice;
-        say(VSAMPLE);
-      });
-    }
-    box.hidden = false;
-    const sel = box.querySelector('select');
-    sel.innerHTML = vlist.map(v => {
-      const nm = v.name.replace(/\s*\((?:[^()]|\([^)]*\))*\)\s*$/, '').replace(/^(Google|Microsoft)\s+/, '$1 ') || v.name;
-      return `<option value="${v.name.replace(/"/g, '&quot;')}">${nm} · ${v.lang.replace('_', '-')}${v.localService === false ? ' · online' : ''}</option>`;
-    }).join('');
-    if (deVoice) sel.value = deVoice.name;
   }
   if ('speechSynthesis' in window) {
     pickVoice();
     if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
     else window.speechSynthesis.onvoiceschanged = pickVoice;
-    document.addEventListener('DOMContentLoaded', paintVoicePick);
   }
   function say(text) {
     if (!deVoice) return false;
