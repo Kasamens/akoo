@@ -2,6 +2,8 @@
  * Akoo feedback receiver (Google Apps Script web app).
  * Deployed from the akoobird@gmail.com account. It receives one JSON message from shared/feedback.js, checks it,
  * gives it a number (AK-0001, AK-0002, ...) and emails it to the inbox below. It never emails visitors.
+ * It also receives anonymous score rows (kind: 'score') from AkooStats.score() in shared/analytics.js and appends
+ * them to the "Akoo scores" sheet, which it creates in this account's Drive the first time.
  * Setup: tools/feedback/README.md
  */
 
@@ -9,10 +11,14 @@ const INBOX = 'akoobird@gmail.com';
 const MAX_PER_HOUR = 30;                 // across all visitors, to stop floods
 const TYPES = ['idea', 'confusing', 'mistake', 'praise', 'other'];
 const COURSES = ['de', 'fr', 'site'];
+const MAX_SCORES_PER_HOUR = 2000;        // score rows, across all visitors
+const SCORE_TESTS = ['quiz', 'placement'];
+const SCORE_HEADERS = ['Date (UTC)', 'Course', 'Test', 'Lesson', 'Level', 'Right', 'Total', 'Result', 'Missed'];
 
 function doPost(e) {
   try {
     const p = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (p && p.kind === 'score') return reply(saveScore(p));
     const bad = check(p);
     if (bad) return reply({ ok: false, error: bad });
     if (p.website) return reply({ ok: true, id: null });           // honeypot filled: a bot. Say OK, send nothing.
@@ -107,11 +113,11 @@ function nextId() {
   } finally { lock.releaseLock(); }
 }
 
-function allowed() {
+function allowed(name, max) {
   const cache = CacheService.getScriptCache();
-  const key = 'count-' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHH');
+  const key = (name || 'count') + '-' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHH');
   const n = Number(cache.get(key) || 0);
-  if (n >= MAX_PER_HOUR) return false;
+  if (n >= (max || MAX_PER_HOUR)) return false;
   cache.put(key, String(n + 1), 3700);
   return true;
 }
@@ -121,3 +127,40 @@ function reply(o) {
 }
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---------- anonymous score rows ----------
+// A row is the day (no time), course, test, lesson or level, score, outcome and missed questions. There is no ID,
+// IP address or free text, so rows can't be tied to a person or to each other. Anything else in the message is dropped.
+function saveScore(p) {
+  const right = Math.floor(Number(p.right)), total = Math.floor(Number(p.total));
+  if (p.v !== 1 || SCORE_TESTS.indexOf(p.test) < 0 || ['de', 'fr'].indexOf(p.course) < 0) return { ok: false, error: 'unknown score format' };
+  if (!(total >= 1 && total <= 50 && right >= 0 && right <= total)) return { ok: false, error: 'bad score' };
+  if (!allowed('scores', MAX_SCORES_PER_HOUR)) return { ok: false, error: 'busy' };
+  const word = s => String(s == null ? '' : s).replace(/[^A-Za-z0-9-]/g, '').slice(0, 48);
+  const missed = (Array.isArray(p.missed) ? p.missed : []).slice(0, 50).map(word).filter(String).join(' ');
+  scoreSheet().appendRow([Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'), p.course, p.test,
+    word(p.lesson), word(p.level), right, total, word(p.result), missed]);
+  return { ok: true };
+}
+
+function scoreSheet() {
+  const props = PropertiesService.getScriptProperties();
+  let id = props.getProperty('scoresSheet');
+  if (!id) {
+    const lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      id = props.getProperty('scoresSheet');
+      if (!id) {
+        const ss = SpreadsheetApp.create('Akoo scores');
+        const sh = ss.getSheets()[0];
+        sh.appendRow(SCORE_HEADERS); sh.setFrozenRows(1);
+        id = ss.getId(); props.setProperty('scoresSheet', id);
+      }
+    } finally { lock.releaseLock(); }
+  }
+  return SpreadsheetApp.openById(id).getSheets()[0];
+}
+
+// Run once from the editor after pasting this file: it asks for the Sheets permission and creates the sheet.
+function setUpScores() { console.log('Akoo scores sheet: ' + scoreSheet().getParent().getUrl()); }
