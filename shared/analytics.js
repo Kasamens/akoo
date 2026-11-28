@@ -21,7 +21,7 @@
   const GC_CODE = 'akoobird'; // GoatCounter site: https://akoobird.goatcounter.com
   const CF_TOKEN = ''; // Cloudflare Web Analytics beacon token (not set up yet; empty = skipped)
   // the scores web app (tools/scores/Code.gs; setup in tools/scores/README.md). Empty = score rows aren't sent.
-  const SCORES = '';
+  const SCORES = 'https://script.google.com/macros/s/AKfycbwFaYYIrJHcjHmMc1H4fwNteHCfRV1oZOQVUiymQkYa10pSYpZ9JrkEEZ57NPw_pGEY/exec';
 
   const q = new URLSearchParams(location.search);
   const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
