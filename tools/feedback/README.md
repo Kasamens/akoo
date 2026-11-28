@@ -37,16 +37,7 @@ Also create an empty label called `akoo-logged`. The daily task moves each email
 ## Changing the script later
 After editing `Code.gs`, go to **Deploy → Manage deployments → Edit (pencil icon) → Version: New version → Deploy**. Doing it this way keeps the same URL.
 
-## Score rows (the "Akoo scores" sheet)
-The same script also saves anonymous results: one row each time someone finishes a lesson quiz or a placement test level (sent by `AkooStats.score()` in `shared/analytics.js`). Columns: date (UTC, no time), course, test (`quiz` or `placement`), lesson, level, right, total, result (`pass`, `top` or `start-<lesson>`), missed (question numbers for a quiz, lesson ids for placement), age (an optional band the learner picks: `under-16`, `16-24`, `25-34`, `35-54`, `55-plus`, or empty). There is no ID, IP address or free text.
-
-To switch it on after updating `Code.gs`:
-1. In the script editor, pick **setUpScores** in the function menu and click **Run**. Google asks for permission to manage spreadsheets; allow it. The log prints the sheet's link, and the sheet appears in akoobird's Drive as **Akoo scores**.
-2. Redeploy as a new version (see "Changing the script later"), so the URL stays the same.
-
-Until then the old script turns score rows away, which does no harm. Rows are never sent from localhost, automated browsers, with Global Privacy Control, or with `?nocount=1`. Add `?stats=debug` to a page to see the rows in the console instead.
-
 ## Limits and privacy
 - **Sending limit:** Google lets a free account send about 100 emails a day from Apps Script, which is plenty for feedback.
-- **Flood protection:** the script also stops after 30 messages an hour across all visitors, and 2,000 score rows an hour.
+- **Flood protection:** the script also stops after 30 messages an hour across all visitors.
 - **What's collected:** no email address, no IP address and no identifiers. A name is included only when the learner ticks "Add my name to the Thanks page". See `privacy/index.html`.
