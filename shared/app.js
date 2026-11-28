@@ -326,10 +326,10 @@
     setTimeout(() => { if (current === mine && REVEAL.value < 9) { REVEAL.value = 9; ground.fm.uniforms.uFade.value = 1; faces.forEach(m => { m.opacity = m.userData.op; }); } }, 3000);
   }
 
-  // painted frame around the stage: inked corners, a lesson tab and a tally of rule changes
+  // painted frame around the stage: a lesson tab and a tally of rule changes (the inked corners were removed 28 Nov)
   const chrome = document.createElement('div');
   chrome.className = 'frame'; chrome.setAttribute('aria-hidden', 'true');
-  chrome.innerHTML = '<i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><span class="lbl"></span><span class="ctr"></span>';
+  chrome.innerHTML = '<span class="lbl"></span><span class="ctr"></span>';
   host.appendChild(chrome);
   let tally = 0, lastPop = -1;
   function bumpTally() {
