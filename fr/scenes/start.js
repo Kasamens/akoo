@@ -10,7 +10,7 @@
   const CH = {
     appelle: { w: ['Je', 'm’appelle', 'Ama', '.'], r: ['subj', 'verb', 'obj', 'punct'], en: 'My name is Ama.', inside: `<b>m’appelle</b> is the verb s’appeler (to be called). <i>me</i> shrinks to <i>m’</i> before a vowel. You meet verb endings in <a href="#present-er">Wk 1</a>.` },
     origine: { w: ['Je', 'viens', 'du', 'Ghana', '.'], r: ['subj', 'verb', 'conn', 'obj', 'punct'], en: 'I come from Ghana.', inside: `<b>du</b> is <i>de + le</i> squeezed together, because <i>le Ghana</i> is masculine. That merge is <a href="#partitif">Wk 7</a>. For now, just say the chunk.` },
-    cafe: { w: ['Je', 'voudrais', 'un', 'café', '.'], r: ['subj', 'verb', 'obj', 'obj', 'punct'], en: 'I’d like a coffee.', inside: `<b>voudrais</b> is the conditional of <i>vouloir</i>, a B1 tense, and <b>un</b> tells you <i>café</i> is masculine (<a href="#articles">Wk 2</a>). Beginners say it perfectly from week one.` },
+    cafe: { w: ['Je', 'voudrais', 'un', 'café', '.'], r: ['subj', 'verb', 'obj', 'obj', 'punct'], en: 'I’d like a coffee.', inside: `<b>voudrais</b> is the conditional of <i>vouloir</i>, a B1 tense (<a href="#conditionnel">Wk 18</a>), and <b>un</b> tells you <i>café</i> is masculine (<a href="#articles">Wk 2</a>). Beginners say it perfectly from week one.` },
     comprends: { w: ['Je', 'ne', 'comprends', 'pas', '.'], r: ['subj', 'neg', 'verb', 'neg', 'punct'], en: 'I don’t understand.', inside: `<b>ne … pas</b> wraps around the verb: the negation rule from <a href="#negation">Wk 4</a>.` },
     repeter: { w: ['Vous', 'pouvez', 'répéter', ',', 's’il vous plaît', '?'], r: ['subj', 'verb', 'verb2', 'punct', 'plain', 'punct'], en: 'Could you repeat that, please?', inside: `<b>pouvez</b> plus an infinitive: the second verb stays in the infinitive, the same pattern as <i>aller</i> + infinitive in <a href="#aller-futur">Wk 6</a>.` },
   };
@@ -66,7 +66,7 @@
     body: `
 <section>
   <p class="rule">If a parrot can learn to talk, so can you, given the right material and direction.</p>
-  <p><b>Akoo</b> means parrot in Twi. Ghana’s forests are home to the African grey parrot, the species best known for learning human words. The idea behind the app is simple: if a bird can pick up a language, a person with a clear path and good material can too. This French path starts from zero and runs through A1 and A2, one grammar rule a week, each as a small interactive 3D world. B1 is on the way.</p>
+  <p><b>Akoo</b> means parrot in Twi. Ghana’s forests are home to the African grey parrot, the species best known for learning human words. The idea behind the app is simple: if a bird can pick up a language, a person with a clear path and good material can too. This French path starts from zero and runs from A1 to B1, one grammar rule a week, each as a small interactive 3D world.</p>
 </section>
 <section id="protect">
   <div class="try">
@@ -114,7 +114,7 @@
     ['Words tied to wants', 'Learn the words for your life first: your food, your job, your city', 'Lessons use travel, home and work themes'],
     ['Solo sound play', 'Talk to yourself: describe what you are doing, in French, out loud', '“Répéter”, then say it again without the audio'],
     ['Recombines', 'Swap one word in a chunk: Je voudrais un thé, … un croissant', 'The chips under each 3D scene'],
-    ['Open-ended learner', 'Age is no excuse. Steady weekly hours beat talent', 'One rule a week: 16 weeks of A1 and A2 grammar so far'],
+    ['Open-ended learner', 'Age is no excuse. Steady weekly hours beat talent', 'One rule a week: 24 weeks of grammar, A1 to B1'],
   ])}
   <p>One honest limit: a parrot can repeat a phrase without knowing what it means. Alex mattered because his words were tied to real objects and wants. So never learn a chunk without its meaning. Every phrase on this site comes with an English line.</p>
 </section>

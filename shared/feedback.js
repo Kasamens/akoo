@@ -140,7 +140,7 @@
     form.addEventListener('submit', e => { e.preventDefault(); submit(); });
   }
 
-  function open(about, from) {
+  function open(about, from, type) {
     if (!dlg) build();
     returnFocus = from || null;
     // on phones, close the lessons drawer first so the dialog isn't stacked over it
@@ -154,6 +154,7 @@
     sel.innerHTML = (l ? `<option value="lesson">This lesson: ${esc(l.week ? l.week.replace(/^Week /, 'Wk ').split(' · ')[0] + ' · ' : '')}${esc(l.title)}</option>` : '') +
       `<option value="site">The whole site</option>`;
     sel.value = l && about !== 'site' ? 'lesson' : 'site';
+    if (type && form.elements.type) form.elements.type.value = type; // e.g. the native-speaker link starts on "Mistake"
     dlg.querySelector('.fb-prog').hidden = !(window.AkooProgress && document.getElementById('nav'));
     openedAt = Date.now();
     dlg.showModal();
@@ -221,10 +222,10 @@
   }
 
   // ---------- entry points ----------
-  function button(label, cls, about) {
+  function button(label, cls, about, type) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = cls; b.innerHTML = label;
-    b.addEventListener('click', () => open(about, b));
+    b.addEventListener('click', () => open(about, b, type));
     return b;
   }
 
@@ -246,13 +247,16 @@
       const p = document.createElement('p');
       p.className = 'fb-lesson';
       p.append(button('Something off in this lesson? Tell us →', 'fb-link', 'lesson'));
+      // native speakers checking the language: the form starts on "Mistake or typo"; useful fixes get credited on /thanks
+      const NATIVE = { de: 'Native German speaker? Report a language mistake →', fr: 'Native French speaker? Report a language mistake →' }[COURSE];
+      if (NATIVE) p.append(document.createTextNode(' · '), button(NATIVE, 'fb-link', 'lesson', 'mistake'));
       pager.after(p);
     }
     // any page can ask for a button with <span data-fb-slot></span> (landing page, Thanks page)
     document.querySelectorAll('[data-fb-slot]').forEach(s => s.replaceWith(button('<span aria-hidden="true">🦜</span> Squawk at us', 'fb-link', 'site')));
   }
 
-  window.AkooFeedback = { open: about => open(about) };
+  window.AkooFeedback = { open: (about, type) => open(about, null, type) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
   window.addEventListener('load', flushQueue);
   window.addEventListener('online', flushQueue);
