@@ -139,7 +139,7 @@
         out.innerHTML = `<span class="de">${s}</span> ${say(s)} <span>· ${D.en}</span><br>${D.note}`;
       }
       ctx.onFrame((dt, t) => {
-        const tick = ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
+        const tick = ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
         goal.forEach((g, m) => {
           m.userData.s = m.userData.s == null ? 0 : m.userData.s;
           m.userData.x = m.userData.x == null ? g.x : m.userData.x;
@@ -503,7 +503,7 @@
       }
       ctx.onFrame((dt, t) => {
         hs.d += (hs.td - hs.d) * K.f(dt, 4);
-        if (ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) {
+        if (ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) {
           dream.scale.y = Math.max(0.001, hs.d); dream.position.y = 1.8; dream.visible = hs.d > 0.02;
           roof.position.y = 1.8 + 0.55 + hs.d * 1.3;
           tree.scale.setScalar(Math.max(0.001, hs.d)); tree.visible = hs.d > 0.02;
@@ -617,7 +617,7 @@
       }
       ctx.onFrame((dt, t) => {
         spot.x += (spot.tx - spot.x) * K.f(dt, 6);
-        if (ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) { cone.position.set(spot.x, 1.45, 0.1); lamp.position.set(spot.x, 3.3, 0.1); }
+        if (ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) { cone.position.set(spot.x, 1.45, 0.1); lamp.position.set(spot.x, 3.3, 0.1); }
       });
       K.chips('Satz', Object.keys(PAS).map(v => ({ v, label: PAS[v].O[1] })), ex1, v => { ex1 = v; render(); });
       K.chips('Form', [{ v: 'akt', label: 'Aktiv' }, { v: 'pas', label: 'Passiv' }], voice, v => { voice = v; render(); });
@@ -845,7 +845,7 @@
       }
       ctx.onFrame((dt, t) => {
         chain.k = Math.min(1, chain.k + dt / 0.5);
-        if (!(ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12))) return;
+        if (!(ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12))) return;
         links.forEach((m, i) => {
           const f = (i + 0.5) / links.length;
           m.visible = chain.on && f <= chain.k + 0.01;

@@ -265,9 +265,9 @@
         out.innerHTML = `<span class="de">${s}</span> ${say(s)} <span>· ${D.en}</span><br>${note}`;
       }
       ctx.onFrame((dt, t) => {
-        // gears turn on twos: the displayed angle steps toward the target
+        // gears ease toward the target (stepped when not ctx.smooth)
         shown += (angle - shown) * K.f(dt, 5);
-        const q = ctx.reduce ? angle : Math.round(shown / (Math.PI / 24)) * (Math.PI / 24);
+        const q = ctx.reduce ? angle : ctx.smooth ? shown : Math.round(shown / (Math.PI / 24)) * (Math.PI / 24);
         g1.rotation.z = -q; g2.rotation.z = q * 1.5;
         if (!ctx.reduce) ev.position.y = -0.9 + Math.abs(Math.sin(ctx.twos(t) * 2)) * 0.25;
       });
@@ -471,7 +471,7 @@
         drawer.position.z = drawerZ.cur;
         if (move) {
           move.t = Math.min(1, move.t + dt / 1.3);
-          const q = Math.round(move.t * 16) / 16; // on twos
+          const q = ctx.smooth ? move.t : Math.round(move.t * 16) / 16;
           const p = move.curve.getPoint(q); move.obj.position.copy(p);
           if (!move.lamp) { const tan = move.curve.getTangent(q); move.obj.rotation.y = Math.atan2(-tan.z, tan.x); }
           if (move.t >= 1) { move.obj.rotation.y = move.ry; if (!move.lamp) ctx.pop(cat.children[0], { spread: 0.6 }); move = null; }
@@ -631,7 +631,7 @@
       ctx.onFrame(dt => {
         if (!flight) return;
         flight.t = Math.min(1, flight.t + dt / 0.8);
-        const q = Math.round(flight.t * 10) / 10;
+        const q = ctx.smooth ? flight.t : Math.round(flight.t * 10) / 10;
         if (q < 0.5) orb.position.lerpVectors(flight.a, flight.m, q * 2); else orb.position.lerpVectors(flight.m, flight.b, (q - 0.5) * 2);
         if (flight.t >= 1) { orb.visible = false; flight = null; ctx.pop(row.blocks.P); }
       });
@@ -810,8 +810,7 @@
         layers.forEach(g => {
           const c = g.userData.cur, to = g.userData.to; if (!to) return;
           c.z += (to.z - c.z) * K.f(dt, 5); c.y += (to.y - c.y) * K.f(dt, 5);
-          // stepped display on twos
-          if (ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) g.position.set(0, c.y, c.z);
+          if (ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) g.position.set(0, c.y, c.z);
         });
       });
       layout(); select(false);
@@ -933,7 +932,7 @@
       });
       const blocks = [0, 1, 2].map(i => { const b = ctx.wordBlock('…', ['plain', 'verb2', 'verb'][i]); ctx.scene.add(b.group); return b; });
       const stepTags = STEPS.map((s, i) => K.tag(`<b>${s}</b>`, K.V(XS[i], -0.9, 2.3)));
-      // smoke puffs, drawn on twos
+      // smoke puffs
       const puffs = [];
       const puffMat = () => { const m = new T.MeshBasicMaterial({ color: ctx.colors.paper.clone(), transparent: true, opacity: 0.5, depthWrite: false }); m.userData.key = 'paper'; return m; };
       let adj = 'schnell', step = 2, first = true, spawn = 0;
@@ -953,7 +952,7 @@
         out.innerHTML = D.s.map((x, i) => i === step ? `<span class="de">${x}</span>` : `<span>${x}</span>`).join(' · ') + ` ${say(s)}<br>${KIND[D.kind]}`;
       }
       ctx.onFrame((dt, t) => {
-        const tick = ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
+        const tick = ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
         chimneys.forEach((c, i) => {
           const u = c.userData;
           if (u.delay > 0) { u.delay -= dt; } else { u.sv += ((u.ts - u.s) * 120 - u.sv * 11) * dt; u.s += u.sv * dt; }
