@@ -71,6 +71,23 @@ aside { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); displ
 .wk .navfb:hover { background: var(--surface); }
 .wk .navfb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .wk > summary::before { transition: none; } }
+@media (max-width: 900px) {   /* phones keep the plain, always-open lessons list */
+  .wk > summary { cursor: default; padding: 0; margin: 0; }
+  .wk > summary:hover { background: none; }
+  .wk > summary::before { display: none; }
+  .wk.info { display: none; }
+}
+
+/* desktop: the sidebar can be hidden to give the lesson the full width (shared/ui.js) */
+.sidetoggle, .sideshow { display: none; }
+@media (min-width: 901px) {
+  .sidetoggle { display: inline-flex; justify-self: start; align-items: center; gap: 6px; padding: 5px 10px; font-size: 0.78rem; }
+  body.sidehidden .shell { grid-template-columns: minmax(0, 1fr); }
+  body.sidehidden aside { display: none; }
+  body.sidehidden .sideshow { display: inline-flex; align-items: center; gap: 8px; position: fixed; top: 16px; left: 16px; z-index: 20; padding: 8px 12px; background: var(--surface) var(--grain); }
+  body.sidehidden main { padding-top: 44px; }
+  .sidetoggle svg, .sideshow svg { width: 16px; height: 16px; }
+}
 .wk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .wk a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; padding: 6px 8px; border-radius: 6px; font-size: 0.92rem; }
 .wk a:hover { background: var(--surface); }

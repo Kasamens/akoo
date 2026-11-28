@@ -26,6 +26,33 @@
   mq.addEventListener('change', () => set(false));
 })();
 
+// desktop: hide or show the sidebar (the choice is remembered in this browser). Phones use the drawer above instead.
+(() => {
+  const side = document.getElementById('side'), main = document.querySelector('main');
+  if (!side || !main) return;
+  const KEY = 'akoo:sidehidden';
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>';
+  const hide = document.createElement('button');
+  hide.type = 'button'; hide.className = 'btn ghost sidetoggle'; hide.setAttribute('aria-controls', 'side');
+  hide.innerHTML = ICON + 'Hide menu';
+  const show = document.createElement('button');
+  show.type = 'button'; show.className = 'btn ghost sideshow'; show.setAttribute('aria-controls', 'side');
+  show.innerHTML = ICON + 'Lessons';
+  side.insertBefore(hide, side.firstChild);
+  document.body.appendChild(show);
+  const set = (hidden, focus) => {
+    document.body.classList.toggle('sidehidden', hidden);
+    hide.setAttribute('aria-expanded', String(!hidden)); show.setAttribute('aria-expanded', String(!hidden));
+    try { hidden ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (e) { /* not remembered */ }
+    window.dispatchEvent(new Event('resize')); // the 3D stage re-fits to the new width
+    if (focus) (hidden ? show : hide).focus();
+  };
+  hide.addEventListener('click', () => set(true, true));
+  show.addEventListener('click', () => set(false, true));
+  let saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (saved) set(true, false);
+})();
+
 // language picker: every course Akoo offers. To add a language, add one entry here (and its /<code>/ course).
 (function () {
   const FLAGS = {
