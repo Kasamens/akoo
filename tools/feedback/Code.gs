@@ -13,7 +13,8 @@ const TYPES = ['idea', 'confusing', 'mistake', 'praise', 'other'];
 const COURSES = ['de', 'fr', 'site'];
 const MAX_SCORES_PER_HOUR = 2000;        // score rows, across all visitors
 const SCORE_TESTS = ['quiz', 'placement'];
-const SCORE_HEADERS = ['Date (UTC)', 'Course', 'Test', 'Lesson', 'Level', 'Right', 'Total', 'Result', 'Missed'];
+const SCORE_HEADERS = ['Date (UTC)', 'Course', 'Test', 'Lesson', 'Level', 'Right', 'Total', 'Result', 'Missed', 'Age'];
+const AGE_BANDS = ['under-16', '16-24', '25-34', '35-54', '55-plus']; // optional, broad on purpose; children are one band
 
 function doPost(e) {
   try {
@@ -129,7 +130,8 @@ function reply(o) {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 // ---------- anonymous score rows ----------
-// A row is the day (no time), course, test, lesson or level, score, outcome and missed questions. There is no ID,
+// A row is the day (no time), course, test, lesson or level, score, outcome, missed questions and, if the learner
+// chose one, a broad age band. There is no ID,
 // IP address or free text, so rows can't be tied to a person or to each other. Anything else in the message is dropped.
 function saveScore(p) {
   const right = Math.floor(Number(p.right)), total = Math.floor(Number(p.total));
@@ -139,7 +141,7 @@ function saveScore(p) {
   const word = s => String(s == null ? '' : s).replace(/[^A-Za-z0-9-]/g, '').slice(0, 48);
   const missed = (Array.isArray(p.missed) ? p.missed : []).slice(0, 50).map(word).filter(String).join(' ');
   scoreSheet().appendRow([Utilities.formatDate(new Date(), 'UTC', 'yyyy-MM-dd'), p.course, p.test,
-    word(p.lesson), word(p.level), right, total, word(p.result), missed]);
+    word(p.lesson), word(p.level), right, total, word(p.result), missed, AGE_BANDS.indexOf(p.age) >= 0 ? p.age : '']);
   return { ok: true };
 }
 
