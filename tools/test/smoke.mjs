@@ -99,7 +99,7 @@ function pageHooks() {
         window.__lessons.push({
           id: s && s.id, title: (s && s.title) || '',
           bodyText: tpl.content.textContent.trim().length,
-          file: ((document.currentScript && document.currentScript.src) || '').split('/').pop(),
+          file: ((document.currentScript && document.currentScript.src) || '').split(/[?#]/)[0].split('/').pop(), // drop the ?v= stamp
         });
         return register(s);
       };
