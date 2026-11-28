@@ -21,6 +21,10 @@
  *
  * Then it writes sitemap.xml and robots.txt at the repo root and refreshes the precache list
  * and cache version in sw.js (between the "precache:begin/end" markers).
+ *
+ * First of all it stamps every local .js and .css link in the hand-written pages with ?v=<hash of
+ * that file>, so a browser never mixes a new page with old cached scripts after a deploy (GitHub
+ * Pages lets browsers keep files for 10 minutes). Re-run after changing any script or style.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -48,7 +52,7 @@ function loadLessons(course, page) {
   // the inline course config (window.AKOO = {...}) from the course page
   for (const [, js] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) if (/window\.AKOO\s*=/.test(js)) vm.runInContext(js, sandbox);
   vm.runInContext(read('shared/kit.js'), sandbox, { filename: 'shared/kit.js' });
-  const files = [...page.matchAll(/<script[^>]+src="(scenes\/[^"]+\.js)"/g)].map(m => m[1]);
+  const files = [...page.matchAll(/<script[^>]+src="(scenes\/[^"?]+\.js)(?:\?[^"]*)?"/g)].map(m => m[1]);
   for (const f of files) vm.runInContext(read(`${course}/${f}`), sandbox, { filename: `${course}/${f}` });
   lessons.sort((a, b) => a.day - b.day); // same order as the app's menu (stable sort)
   return { lessons, cfg: sandbox.AKOO || {}, files };
@@ -150,6 +154,22 @@ function writeSW(lessonUrls) {
   fs.writeFileSync(path.join(ROOT, 'sw.js'), sw);
   return { version, count: urls.length };
 }
+
+// ---------------------------------------------------------------- version stamps
+const PAGES = ['index.html', ...COURSES.map(c => `${c}/index.html`), 'privacy/index.html', 'thanks/index.html'].filter(exists);
+function stamp(pageFile) {
+  const dir = path.posix.dirname(pageFile);
+  let html = read(pageFile), n = 0;
+  html = html.replace(/(\s(?:src|href)=")([^"?#:]+\.(?:js|css))(?:\?v=[0-9a-f]*)?"/g, (m, pre, rel) => {
+    const file = path.posix.normalize(path.posix.join(dir, rel));
+    if (!exists(file)) return m;
+    n++;
+    return `${pre}${rel}?v=${crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex').slice(0, 8)}"`;
+  });
+  fs.writeFileSync(path.join(ROOT, pageFile), html);
+  return n;
+}
+console.log(`version stamps: ${PAGES.map(p => `${p} ${stamp(p)}`).join(', ')}`);
 
 // ---------------------------------------------------------------- main
 const sitemap = ['', ...COURSES.map(c => `${c}/`), 'privacy/', 'thanks/'].filter(u => exists(`${u}index.html`));

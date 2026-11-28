@@ -46,7 +46,7 @@ Then open http://localhost:8000.
 
 Lessons live at hash addresses (`de/#praesens`), which search engines treat as one page. So each lesson also gets its own static page, e.g. `de/l/praesens/`, with its own title, description, canonical URL and the full explainer text readable without JavaScript. With JavaScript on, the page switches its address to `de/#praesens` and the normal app runs in place (no redirect, no second load).
 
-Run this from the repo root whenever a lesson is added or changed, or a course page's `<head>` changes (fonts, Open Graph, etc.), then commit the result:
+Run this from the repo root whenever a lesson, script or style changes, or a course page's `<head>` changes (fonts, Open Graph, etc.), then commit the result. It also stamps every script and style link with `?v=<hash>`, so browsers never mix new pages with old cached files after a deploy:
 
 ```bash
 node tools/pages/build.mjs
