@@ -11,7 +11,7 @@
  *   AkooStats.page(lessonId?)      count the current page; course pages pass the lesson shown
  *   AkooStats.event(name, lesson?) count an event, e.g. event('quiz-pass', 'praesens') -> quiz-pass/de/praesens
  *   AkooStats.score(row)           send one anonymous result row (a finished quiz or placement level) to the
- *                                  Apps Script in tools/feedback/Code.gs, which appends it to the "Akoo scores" sheet.
+ *                                  Apps Script in tools/scores/Code.gs, which appends it to the "Akoo scores" sheet.
  *                                  A row holds only the course, test, lesson or level, score and missed questions: no ID,
  *                                  no time of day, nothing that links two rows to the same person. Same opt-outs as above.
  *   AkooStats.agePicker(el)        fill el with the optional "Your age" range menu. The choice is kept in this browser
@@ -20,8 +20,8 @@
 (function () {
   const GC_CODE = 'akoobird'; // GoatCounter site: https://akoobird.goatcounter.com
   const CF_TOKEN = ''; // Cloudflare Web Analytics beacon token (not set up yet; empty = skipped)
-  // the feedback web app (same URL as shared/feedback.js); score rows go there too
-  const SCORES = 'https://script.google.com/macros/s/AKfycbzJLRUQzjJElW3g9qKPZEEODKZihNDf6olrlleIBhTBy0B3oIoDIBBzQ4dk8jN5dqUV/exec';
+  // the scores web app (tools/scores/Code.gs; setup in tools/scores/README.md). Empty = score rows aren't sent.
+  const SCORES = '';
 
   const q = new URLSearchParams(location.search);
   const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
