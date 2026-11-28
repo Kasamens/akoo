@@ -18,7 +18,8 @@
  * ctx = {
  *   THREE, scene, camera, renderer, host, controls, colors, css, reduce, phone,
  *   onFrame(fn(dt, t)), onTheme(fn()), fit(w, h, target?, dir?), tag(html), place(el, vec3),
- *   twos(t)                         -> t quantised to 12 fps ("animating on twos")
+ *   twos(t)                         -> t, or t quantised to 12 fps ("on twos") when SMOOTH is false
+ *   smooth                          -> true: motion runs at full frame rate; false: stepped at 12 fps
  *   toon(color)                     -> painterly cel-shaded ShaderMaterial (color = token key or hex)
  *   solid(geometry, color, opts?)   -> toon mesh with an inverted-hull ink outline child
  *   wordBlock(word, role)           -> { group, set(word, role), word, role, width }
@@ -32,6 +33,8 @@
  */
 (function () {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // motion runs smooth at full frame rate (chosen 28 Nov 2026). false brings back the hand-drawn 12 fps "on twos" stepping everywhere.
+  const SMOOTH = true;
   const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const scenes = [];
@@ -314,7 +317,7 @@
     scene.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.map) faces.add(o.material); });
     faces.forEach(m => { m.userData.op = m.opacity; m.opacity = 0; });
     anims.push({ t: 0, d: 0.95, f: k => {
-      const q = Math.floor(k * 14) / 14; // on twos, like the rest of the motion
+      const q = SMOOTH ? k : Math.floor(k * 14) / 14; // stepped only when not SMOOTH
       REVEAL.value = k >= 1 ? 9 : -0.5 + q * 1.95;
       ground.fm.uniforms.uFade.value = Math.min(1, k * 2.2);
       faces.forEach(m => { m.opacity = m.userData.op * Math.max(0, Math.min(1, (q - 0.55) / 0.35)); });
@@ -394,7 +397,7 @@
   let fontReady = !document.fonts;
   if (document.fonts) document.fonts.load(FONT, 'Aä').then(() => { if (!fontReady) { fontReady = true; if (current) show(current.s.id, true); } }).catch(() => { fontReady = true; });
 
-  // springs with overshoot, displayed "on twos" (12 fps) for a hand-animated feel
+  // springs with overshoot (stepped at 12 fps only when not SMOOTH)
   function words(spec) {
     const blocks = {}, order = [];
     const root = new THREE.Group();
@@ -458,7 +461,7 @@
         st.sv += ((st.ts - st.s) * K - st.sv * D) * dt; st.s += st.sv * dt;
       });
       acc += dt;
-      if (reduce || acc >= 1 / 12) { acc = 0; order.forEach(k => apply(blocks[k])); }
+      if (reduce || SMOOTH || acc >= 1 / 12) { acc = 0; order.forEach(k => apply(blocks[k])); }
     });
     return row;
   }
@@ -476,7 +479,7 @@
     }
     const s0 = obj.scale.clone();
     anims.push({ t: 0, d: 0.42, f: k => {
-      const q = Math.floor(k * 10) / 10; // stepped
+      const q = SMOOTH ? k : Math.floor(k * 10) / 10;
       const sx = q < 0.25 ? 1 + 0.4 * (q / 0.25) : 1 + 0.4 * Math.exp(-(q - 0.25) * 9) * Math.cos((q - 0.25) * 18);
       const sy = 2 - sx;
       obj.scale.set(s0.x * sx, s0.y * Math.max(0.6, sy), s0.z);
@@ -543,7 +546,7 @@
     pm.userData.key = 'warm'; tracked.push(pm);
     const motes = new THREE.Points(g, pm); motes.position.copy(o.center || new THREE.Vector3()); scene.add(motes);
     if (!reduce) onFrameInternal((dt, t) => {
-      const q = Math.floor(t * 12) / 12;
+      const q = SMOOTH ? t : Math.floor(t * 12) / 12;
       for (let i = 0; i < N; i++) { pos[i * 3 + 1] += 0.08 * dt; pos[i * 3] += Math.sin(q * 0.7 + seed[i]) * 0.004; if (pos[i * 3 + 1] > R * 0.8) pos[i * 3 + 1] = -1; }
       g.attributes.position.needsUpdate = true;
     });
@@ -673,7 +676,8 @@
       el.style.top = ((1 - v.y) / 2 * H) + 'px';
       el.style.visibility = hidden ? 'hidden' : '';
     },
-    twos: t => Math.floor(t * 12) / 12,
+    twos: t => SMOOTH ? t : Math.floor(t * 12) / 12,
+    smooth: SMOOTH,
     toon, solid, wordBlock, words, pop, backdrop, say, quiz,
     get portrait() { return W / H < 1.05; },
   };
@@ -818,7 +822,7 @@
       try { a.f(k); } catch (e) { console.error(e); }
       if (k >= 1) anims.splice(i, 1);
     }
-    // slow, smooth camera drift (the camera is not on twos)
+    // slow, smooth camera drift
     if (fitBox && !reduce) {
       const d = (fitBox.dist || 10) * 0.018;
       camera.position.set(camBase.x + Math.sin(t * 0.23) * d, camBase.y + Math.sin(t * 0.17) * d * 0.5, camBase.z);

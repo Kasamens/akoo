@@ -272,7 +272,7 @@
       st.x += (st.tx - st.x) * K.f(dt, 7);
       if (st.hit > 0) { st.hit -= dt; }
       const dy = st.hit > 0 ? Math.sin((1 - st.hit / 0.45) * Math.PI) * -0.9 : 0;
-      if (ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) g.position.set(st.x, st.ty + dy, st.z || 0);
+      if (ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12)) g.position.set(st.x, st.ty + dy, st.z || 0);
     });
     return {
       group: g,

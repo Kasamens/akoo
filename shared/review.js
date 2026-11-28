@@ -138,7 +138,7 @@
       }
       window.addEventListener('akoo:review', onAnswer);
       ctx.onFrame((dt, t) => {
-        const step = ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12); // on twos
+        const step = ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
         cards.forEach(c => {
           if (c.gone) { c.t += dt; if (!step) return; const k = Math.min(1, c.t / 0.6); c.m.position.set(c.x + k * 3.2, c.y + Math.sin(k * Math.PI) * 1.4 + k * 0.6, -k * 0.6); c.m.rotation.z = -k * 1.2; c.m.visible = k < 1; }
           else if (step) { c.m.position.y += (c.y - c.m.position.y) * K.f(dt * 2, 8); }

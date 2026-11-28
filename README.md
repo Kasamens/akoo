@@ -17,7 +17,7 @@ Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 ## How it's built
 
 - **Plain HTML, CSS and JavaScript:** no framework and no build step. It's served as a static site on GitHub Pages.
-- **Three.js:** cel-shaded "painterly" materials with ink outlines, and animation stepped at 12 fps ("on twos") for a hand-drawn feel.
+- **Three.js:** cel-shaded "painterly" materials with ink outlines, and smooth full-frame-rate motion (one `SMOOTH` switch in `shared/app.js` can step it back to a hand-drawn 12 fps).
 - **Scene registry:** each lesson is one `register({ id, title, prompt, body, quiz, mount(ctx) })` call. The shared engine in `shared/app.js` handles routing, the renderer, theming, quizzes and cleanup.
 - **Accessibility:** respects `prefers-reduced-motion`, and has light and dark themes.
 - **Privacy-friendly stats:** cookie-free page counts via GoatCounter. Nothing is counted on localhost, in automated browsers, or when Global Privacy Control is set. See `/privacy`.

@@ -127,7 +127,7 @@
         const D = ZW[p];
         if (D.lamps === 'alt') { const on = ctx.reduce ? 0 : Math.floor(t / 1.2) % 2; lamps[0].tv = on ? 0.15 : 1; lamps[1].tv = on ? 1 : 0.15; }
         if (D.lamps === 'grow') { const k = ctx.reduce ? 1 : 0.5 + 0.5 * Math.sin(t * 0.9); lamps.forEach(l => { l.tv = 0.4 + k * 0.7; l.th = 0.6 + k * 0.8; }); }
-        const tick = ctx.reduce || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
+        const tick = ctx.reduce || ctx.smooth || Math.floor(t * 12) !== Math.floor((t - dt) * 12);
         lamps.forEach(l => {
           l.v += (l.tv - l.v) * K.f(dt, 6); l.h += (l.th - l.h) * K.f(dt, 6);
           if (!tick) return;
