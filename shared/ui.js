@@ -26,31 +26,37 @@
   mq.addEventListener('change', () => set(false));
 })();
 
-// desktop: hide or show the sidebar (the choice is remembered in this browser). Phones use the drawer above instead.
+// desktop: collapse the sidebar to a thin rail, Reddit-style. A round button sits on the sidebar's edge line and
+// flips to bring it back; the choice is remembered in this browser. Phones use the drawer above instead.
 (() => {
-  const side = document.getElementById('side'), main = document.querySelector('main');
-  if (!side || !main) return;
+  const side = document.getElementById('side');
+  if (!side) return;
   const KEY = 'akoo:sidehidden';
-  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>';
-  const hide = document.createElement('button');
-  hide.type = 'button'; hide.className = 'btn ghost sidetoggle'; hide.setAttribute('aria-controls', 'side');
-  hide.innerHTML = ICON + 'Hide menu';
-  const show = document.createElement('button');
-  show.type = 'button'; show.className = 'btn ghost sideshow'; show.setAttribute('aria-controls', 'side');
-  show.innerHTML = ICON + 'Lessons';
-  side.insertBefore(hide, side.firstChild);
-  document.body.appendChild(show);
-  const set = (hidden, focus) => {
+  // the wrapper carries the edge line and the button (the sidebar itself scrolls, which would clip a button on its edge)
+  const wrap = document.createElement('div');
+  wrap.className = 'sidewrap';
+  side.parentNode.insertBefore(wrap, side);
+  wrap.appendChild(side);
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'sidetoggle'; btn.setAttribute('aria-controls', 'side');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  wrap.appendChild(btn);
+  const refit = () => window.dispatchEvent(new Event('resize')); // the 3D stage re-fits to the new width
+  const set = (hidden, user) => {
     document.body.classList.toggle('sidehidden', hidden);
-    hide.setAttribute('aria-expanded', String(!hidden)); show.setAttribute('aria-expanded', String(!hidden));
-    try { hidden ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (e) { /* not remembered */ }
-    window.dispatchEvent(new Event('resize')); // the 3D stage re-fits to the new width
-    if (focus) (hidden ? show : hide).focus();
+    btn.setAttribute('aria-expanded', String(!hidden));
+    btn.setAttribute('aria-label', hidden ? 'Show the lessons menu' : 'Hide the lessons menu');
+    btn.title = hidden ? 'Show menu' : 'Hide menu';
+    side.inert = hidden && window.innerWidth > 900; // a folded sidebar can't be tabbed into
+    if (user) { try { hidden ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch (e) { /* not remembered */ } }
+    refit(); setTimeout(refit, 320);
   };
-  hide.addEventListener('click', () => set(true, true));
-  show.addEventListener('click', () => set(false, true));
+  btn.addEventListener('click', () => set(!document.body.classList.contains('sidehidden'), true));
   let saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch (e) {}
-  if (saved) set(true, false);
+  document.body.classList.add('sidenoanim'); // no slide on page load
+  set(saved, false);
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('sidenoanim')));
+  matchMedia('(max-width: 900px)').addEventListener('change', () => { side.inert = document.body.classList.contains('sidehidden') && window.innerWidth > 900; });
 })();
 
 // language picker: every course Akoo offers. To add a language, add one entry here (and its /<code>/ course).
