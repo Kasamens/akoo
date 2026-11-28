@@ -66,7 +66,7 @@
     id: 'placement', label: 'Akoo', title: 'Where do I start?',
     tagline: 'Up to 45 grammar questions, level by level, taken from the lessons themselves. Pass a level and you climb a step.',
     prompt: `Answer ${PER} questions for each level. ${PASS} right and you climb to the next step.`,
-    body: `<section id="ptest"><h2>Placement test</h2><div data-placement></div></section>
+    body: `<section id="ptest"><h2>Placement test</h2><div class="pl-age"></div><div data-placement></div></section>
 <section><h2>How it works</h2>
   <p>Like the placement tests language schools use, it’s multiple choice and goes level by level. Each level asks <b>${PER} grammar questions</b>, taken from lessons spread across the level. Get <b>${PASS} or more</b> right and you move up; the test stops at the first level you don’t pass. Then you get a starting week: the first lesson you missed there, or the start of the level if half or more of it was new.</p>
   <p>It takes about 15 to 25 minutes, nothing is saved, and you can take it again any time for different questions. It’s a guide, not a grade: if a lesson feels easy, skim it and move on. It tests grammar only, not vocabulary, listening or speaking.</p>
@@ -100,6 +100,7 @@
       ctx.fit(Math.max(6, (LV.length + 1) * STEP_W + 1.5), 3.6, K.V(0, 0.4, 0), K.V(0, 0.6, 1));
 
       const host = document.querySelector('[data-placement]');
+      if (window.AkooStats && AkooStats.agePicker) AkooStats.agePicker(document.querySelector('.pl-age'));
       let stage = 0;
       function run() {
         const lv = LV[stage], items = sample(lv), res = [];

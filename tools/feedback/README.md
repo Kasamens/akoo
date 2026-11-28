@@ -38,7 +38,7 @@ Also create an empty label called `akoo-logged`. The daily task moves each email
 After editing `Code.gs`, go to **Deploy → Manage deployments → Edit (pencil icon) → Version: New version → Deploy**. Doing it this way keeps the same URL.
 
 ## Score rows (the "Akoo scores" sheet)
-The same script also saves anonymous results: one row each time someone finishes a lesson quiz or a placement test level (sent by `AkooStats.score()` in `shared/analytics.js`). Columns: date (UTC, no time), course, test (`quiz` or `placement`), lesson, level, right, total, result (`pass`, `top` or `start-<lesson>`), missed (question numbers for a quiz, lesson ids for placement). There is no ID, IP address or free text.
+The same script also saves anonymous results: one row each time someone finishes a lesson quiz or a placement test level (sent by `AkooStats.score()` in `shared/analytics.js`). Columns: date (UTC, no time), course, test (`quiz` or `placement`), lesson, level, right, total, result (`pass`, `top` or `start-<lesson>`), missed (question numbers for a quiz, lesson ids for placement), age (an optional band the learner picks: `under-16`, `16-24`, `25-34`, `35-54`, `55-plus`, or empty). There is no ID, IP address or free text.
 
 To switch it on after updating `Code.gs`:
 1. In the script editor, pick **setUpScores** in the function menu and click **Run**. Google asks for permission to manage spreadsheets; allow it. The log prints the sheet's link, and the sheet appears in akoobird's Drive as **Akoo scores**.
