@@ -397,6 +397,10 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 /* sidebar "Review" link */
 .revlink { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; text-decoration: none; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface) var(--grain); font-weight: 600; font-size: 0.92rem; }
 .revlink:hover { border-color: var(--fg); }
+.plink { margin-bottom: 6px; }
+#body .pl-out .btn { margin-top: 4px; }
+#body .pl-go { margin: 10px 0 0; }
+#body .pl-quiz .qfoot { display: none; } /* the placement result below gives the score */
 .revlink .rv-n { font: 500 0.72rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .revlink.has-due .rv-n { color: var(--ink); background: var(--warm); border-radius: 999px; padding: 2px 8px; }
 .revlink[aria-current="page"] { background: var(--fg); color: var(--surface); border-color: var(--fg); }
