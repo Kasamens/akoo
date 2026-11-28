@@ -60,6 +60,17 @@ aside { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); displ
 .themebtn { justify-self: start; }
 #nav { display: grid; gap: 18px; }
 .wk { display: grid; gap: 6px; }
+.wk > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; padding: 4px 8px; margin: 0 -8px; border-radius: 6px; }
+.wk > summary::-webkit-details-marker { display: none; }
+.wk > summary::before { content: '▸'; font-size: 0.95rem; line-height: 1; color: var(--fg); opacity: .7; transition: transform .15s; }
+.wk[open] > summary::before { transform: rotate(90deg); }
+.wk > summary:hover { background: var(--surface); }
+.wk > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wk:not([open]) { gap: 0; }
+.wk .navfb { all: unset; box-sizing: border-box; display: flex; width: 100%; padding: 6px 8px; border-radius: 6px; font-size: 0.92rem; cursor: pointer; }
+.wk .navfb:hover { background: var(--surface); }
+.wk .navfb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .wk > summary::before { transition: none; } }
 .wk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .wk a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; padding: 6px 8px; border-radius: 6px; font-size: 0.92rem; }
 .wk a:hover { background: var(--surface); }
