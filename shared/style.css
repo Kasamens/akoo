@@ -78,16 +78,28 @@ aside { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); displ
   .wk.info { display: none; }
 }
 
-/* desktop: the sidebar can be hidden to give the lesson the full width (shared/ui.js) */
-.sidetoggle, .sideshow { display: none; }
+/* desktop: Reddit-style collapsible sidebar (shared/ui.js). A thin line marks the sidebar's edge, with a round
+   button sitting on it; collapsed, the sidebar shrinks to a rail holding just the button. */
+.sidetoggle { display: none; }
 @media (min-width: 901px) {
-  .sidetoggle { display: inline-flex; justify-self: start; align-items: center; gap: 6px; padding: 5px 10px; font-size: 0.78rem; }
-  body.sidehidden .shell { grid-template-columns: minmax(0, 1fr); }
-  body.sidehidden aside { display: none; }
-  body.sidehidden .sideshow { display: inline-flex; align-items: center; gap: 8px; position: fixed; top: 16px; left: 16px; z-index: 20; padding: 8px 12px; background: var(--surface) var(--grain); }
-  body.sidehidden main { padding-top: 44px; }
-  .sidetoggle svg, .sideshow svg { width: 16px; height: 16px; }
+  .shell { transition: grid-template-columns .28s ease; }
+  .sidewrap { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); align-self: start; min-width: 0;
+    border-right: 1px solid var(--line); margin-right: -18px; padding-right: 18px; }
+  .sidewrap aside { position: static; max-height: calc(100vh - 32px); transition: opacity .2s ease, visibility 0s linear 0s; }
+  .sidetoggle { display: grid; place-items: center; position: absolute; top: 4px; right: -17px; z-index: 5;
+    width: 34px; height: 34px; padding: 0; border-radius: 50%; cursor: pointer;
+    background: var(--surface) var(--grain); color: var(--fg); border: 1px solid var(--line);
+    box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: border-color .15s, transform .15s; }
+  .sidetoggle:hover { border-color: var(--fg); transform: scale(1.06); }
+  .sidetoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .sidetoggle svg { width: 18px; height: 18px; transition: transform .28s ease; }
+  body.sidehidden .shell { grid-template-columns: 8px minmax(0, 1fr); }
+  body.sidehidden .sidewrap aside { opacity: 0; visibility: hidden; transition: opacity .12s ease, visibility 0s linear .12s; }
+  body.sidehidden .sidetoggle svg { transform: rotate(180deg); }
+  body.sidenoanim .shell, body.sidenoanim .sidewrap aside, body.sidenoanim .sidetoggle svg { transition: none; }
 }
+@media (max-width: 900px) { .sidewrap { display: contents; } }
+@media (prefers-reduced-motion: reduce) { .shell, .sidewrap aside, .sidetoggle, .sidetoggle svg { transition: none !important; } }
 .wk ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
 .wk a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; padding: 6px 8px; border-radius: 6px; font-size: 0.92rem; }
 .wk a:hover { background: var(--surface); }
