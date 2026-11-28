@@ -10,10 +10,16 @@
  * API for the rest of the site (safe to call when counting is off):
  *   AkooStats.page(lessonId?)      count the current page; course pages pass the lesson shown
  *   AkooStats.event(name, lesson?) count an event, e.g. event('quiz-pass', 'praesens') -> quiz-pass/de/praesens
+ *   AkooStats.score(row)           send one anonymous result row (a finished quiz or placement level) to the
+ *                                  Apps Script in tools/feedback/Code.gs, which appends it to the "Akoo scores" sheet.
+ *                                  A row holds only the course, test, lesson or level, score and missed questions: no ID,
+ *                                  no time of day, nothing that links two rows to the same person. Same opt-outs as above.
  */
 (function () {
   const GC_CODE = 'akoobird'; // GoatCounter site: https://akoobird.goatcounter.com
   const CF_TOKEN = ''; // Cloudflare Web Analytics beacon token (not set up yet; empty = skipped)
+  // the feedback web app (same URL as shared/feedback.js); score rows go there too
+  const SCORES = 'https://script.google.com/macros/s/AKfycbzJLRUQzjJElW3g9qKPZEEODKZihNDf6olrlleIBhTBy0B3oIoDIBBzQ4dk8jN5dqUV/exec';
 
   const q = new URLSearchParams(location.search);
   const store = (k, v) => { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
@@ -75,6 +81,13 @@
     event(name, lesson) {
       const path = lesson ? `${name}/${lang()}/${lesson}` : name;
       send({ path, title: name, event: true });
+    },
+    score(row) {
+      const body = Object.assign({ v: 1, kind: 'score', course: lang() }, row);
+      if (debug) { console.info('[AkooStats] score', blocked ? '(opted out, not sent)' : '', body); return; }
+      if (!live || !SCORES) return;
+      // fire and forget: no cookies, no reply needed (no-cors), and it survives the learner leaving the page
+      try { fetch(SCORES, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).catch(() => {}); } catch (e) { /* not sent */ }
     },
   };
 

@@ -114,6 +114,10 @@
         const right = res.filter(r => r.ok).length, out = host.querySelector('.pl-out');
         const passed = right >= PASS;
         if (passed) moveTo(stage);
+        // one anonymous row per level taken: the score, the outcome, and which lessons the misses came from
+        const report = result => window.AkooStats && AkooStats.score && AkooStats.score({ test: 'placement', level: short(lv.w), right, total: res.length, result, missed: res.filter(r => !r.ok).map(r => r.s.id) });
+        if (passed) report(stage < LV.length - 1 ? 'pass' : 'top');
+        else report('start-' + advise(lv, res).id);
         if (passed && stage < LV.length - 1) {
           label.set(`${short(lv.w)} passed`);
           out.innerHTML = `<p><b>${right} / ${res.length}</b>: you know ${short(lv.w)} well. On to ${short(LV[stage + 1].w)}.</p>`;

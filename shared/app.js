@@ -598,7 +598,7 @@
   // quiz wording comes from the course config (AKOO.ui.quiz), defaulting to German
   const QZ = Object.assign({ correct: 'richtig', perfect: 'perfekt!', again: 'Nochmal', right: 'Richtig.', wrong: 'Nicht ganz.', check: 'Prüfen', undo: 'Zurück' }, (CFG.ui && CFG.ui.quiz) || {});
   function quiz(el, qs, lessonId) {
-    let score = 0, done = 0;
+    let score = 0, done = 0; const missed = [];
     el.innerHTML = `<ol class="quiz"></ol><div class="qfoot"><p class="score" aria-live="polite">0 / ${qs.length} ${QZ.correct}</p><p class="best"></p><button type="button" class="btn ghost qreset">${QZ.again}</button></div>`;
     const ol = el.querySelector('.quiz'), scoreEl = el.querySelector('.score'), bestEl = el.querySelector('.best');
     el.querySelector('.qreset').addEventListener('click', () => quiz(el, qs, lessonId));
@@ -606,7 +606,7 @@
     const showBest = l => { bestEl.textContent = l && l.tries ? `Best: ${l.best}/${qs.length} · ${l.tries} ${l.tries === 1 ? 'try' : 'tries'}${l.done ? ' · ✓ finished' : ''}` : ''; };
     if (P) showBest(P.lesson(lessonId));
     const finish = (li, ok, q) => {
-      done++; if (ok) score++;
+      done++; if (ok) score++; else missed.push([...ol.children].indexOf(li) + 1); // question number as shown
       if (window.AkooReview) AkooReview.record(q.lesson || lessonId, q, ok); // missed questions come back on a spaced schedule
       if (q.onAnswer) q.onAnswer(ok); // e.g. the placement test scoring each level
       li.classList.add(ok ? 'right' : 'wrong');
@@ -617,6 +617,8 @@
       scoreEl.textContent = `${score} / ${qs.length} ${QZ.correct}` + (done === qs.length ? (score === qs.length ? ` · ${QZ.perfect}` : ` · try again with “${QZ.again}”`) : '');
       if (P && done === qs.length) showBest(P.quiz(lessonId, score));
       if (lessonId && done === qs.length && window.AkooStats) AkooStats.event(score >= ((window.AkooProgress && AkooProgress.PASS) || 4) ? 'quiz-pass' : 'quiz-try', lessonId);
+      // one anonymous row per finished lesson quiz: which question numbers were missed shows the hard ones
+      if (lessonId && done === qs.length && window.AkooStats && AkooStats.score) AkooStats.score({ test: 'quiz', lesson: lessonId, right: score, total: qs.length, missed: missed.sort((a, b) => a - b) });
     };
     qs.forEach((q, qi) => {
       const li = document.createElement('li'); li.className = 'q';
