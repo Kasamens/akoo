@@ -562,7 +562,17 @@
     if (!('speechSynthesis' in window)) return;
     const vs = window.speechSynthesis.getVoices();
     const lc = v => String(v.lang).replace('_', '-').toLowerCase();
-    deVoice = vs.find(v => lc(v) === VMAIN.toLowerCase()) || vs.find(v => lc(v) === VLANG || lc(v).startsWith(VLANG + '-')) || null;
+    // rank, don't take the first: Apple lists novelty voices (Eddy, Grandpa, Rocko …) before the real ones,
+    // so prefer the main region, enhanced/natural voices and known good names, and push novelty voices last
+    const NOVELTY = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|junior|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
+    const GOOD = /^(thomas|audrey|aurélie|aurelie|marie|amélie|amelie|anna|petra|markus|yannick|helena|viktor)\b/i;
+    const score = v => (lc(v) === VMAIN.toLowerCase() ? 100 : 0)
+      + (/premium|enhanced|natural|neural/i.test(v.name) ? 40 : 0)
+      + (/google|microsoft/i.test(v.name) ? 20 : 0)
+      + (GOOD.test(v.name) ? 30 : 0)
+      - (NOVELTY.test(v.name) ? 200 : 0);
+    const cands = vs.filter(v => lc(v) === VLANG || lc(v).startsWith(VLANG + '-'));
+    deVoice = cands.sort((a, b) => score(b) - score(a))[0] || null;
     document.documentElement.classList.toggle('has-voice', !!deVoice);
   }
   if ('speechSynthesis' in window) {
