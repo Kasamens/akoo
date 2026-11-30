@@ -23,7 +23,7 @@
 <script>
 window.AKOO = {
   lang: 'es', voice: 'es', name: 'Español',
-  levels: { 0: 'Start here', 1: 'A1 · Beginner' },
+  levels: { 0: 'Start here', 1: 'A1 · Beginner', 2: 'A2 · Elementary' },
   ui: {
     listen: 'escuchar', listenLabel: 'Escuchar', novoice: 'No Spanish voice was found on this device, so the ▶ escuchar buttons are hidden.',
     quiz: { correct: 'correcto', perfect: '¡perfecto!', again: 'Otra vez', right: '¡Muy bien!', wrong: 'No del todo.', check: 'Comprobar', undo: 'Atrás' },
@@ -59,7 +59,7 @@ window.AKOO = {
   <aside id="side" aria-label="Lessons menu">
     <button type="button" class="btn ghost closebtn" id="closebtn" aria-label="Close lessons menu">Close ✕</button>
     <div class="brand">
-      <span class="eyebrow">Español · A1 pilot · one rule a week</span>
+      <span class="eyebrow">Español · A1 → A2 · one rule a week</span>
       <h1><a href="../" class="home">Akoo</a></h1>
       <p class="protect"><a href="#akoo/protect">🦜 Wild grey parrots are endangered. See how to help →</a></p>
       <p class="legend" aria-label="Colour key for word blocks"><span style="background:var(--subj)">subject</span><span style="background:var(--verb)">verb</span><span style="background:var(--verb2)">infinitive</span><span style="background:var(--c4)">no</span><span style="background:var(--obj)">object</span><span style="background:var(--conn)">connector</span></p>
@@ -102,9 +102,10 @@ window.AKOO = {
 <script src="../shared/kit.js?v=d2d2f668"></script>
 <script src="../shared/vocab.js?v=7a0cc44e"></script>
 <script src="../shared/review.js?v=7b691214"></script>
-<script src="scenes/start.js?v=55ec0f28"></script>
+<script src="scenes/start.js?v=7a5e5cba"></script>
 <script src="scenes/a1.js?v=a0c98458"></script>
-<script src="../shared/placement.js?v=4a4bff4a"></script>
+<script src="scenes/a2.js?v=5387a895"></script>
+<script src="../shared/placement.js?v=497ccc2f"></script>
 <script src="../shared/ui.js?v=97a51cd2"></script>
 <script src="../shared/feedback.js?v=63f003da"></script>
 <script src="../shared/offline.js?v=851b2a9c"></script>
