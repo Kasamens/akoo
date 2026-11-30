@@ -8,7 +8,7 @@ Nothing is sent until step 3 is done. To see the rows before then, add `?stats=d
 | Column | Example |
 |---|---|
 | Date (UTC), the day only | 2026-11-28 |
-| Course | `de` or `fr` |
+| Course | the two-letter course code: `de`, `fr`, `es` … |
 | Test | `quiz` or `placement` |
 | Lesson (quizzes) | `subjonctif` |
 | Level (placement) | `A2` |

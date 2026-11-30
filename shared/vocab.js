@@ -10,8 +10,9 @@
   const ART = {
     de: (w, g) => ({ m: 'der', f: 'die', n: 'das', pl: 'die' })[g],
     fr: (w, g) => g === 'pl' ? 'les' : /^[aeiouyéèêâîôûœh]/i.test(w) ? 'l’' : g === 'f' ? 'la' : 'le',
+    es: (w, g) => ({ m: 'el', f: 'la', pl: 'los' })[g],
   };
-  const HEAD = { de: 'Wörter', fr: 'Mots' };
+  const HEAD = { de: 'Wörter', fr: 'Mots', es: 'Palabras' };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   function item([w, en, g]) {

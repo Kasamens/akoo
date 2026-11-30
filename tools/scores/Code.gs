@@ -11,7 +11,7 @@
  */
 
 const MAX_PER_HOUR = 2000;               // rows, across all visitors, to stop floods
-const COURSES = ['de', 'fr'];
+const COURSE = /^[a-z]{2}$/;              // any two-letter course code (de, fr, es …), so a new language needs no change here
 const TESTS = ['quiz', 'placement'];
 const AGE_BANDS = ['under-16', '16-24', '25-34', '35-54', '55-plus']; // optional, broad on purpose; children are one band
 const HEADERS = ['Date (UTC)', 'Course', 'Test', 'Lesson', 'Level', 'Right', 'Total', 'Result', 'Missed', 'Age'];
@@ -32,7 +32,7 @@ function doGet() {
 }
 
 function save(p) {
-  if (!p || p.v !== 1 || p.kind !== 'score' || TESTS.indexOf(p.test) < 0 || COURSES.indexOf(p.course) < 0) return { ok: false, error: 'unknown score format' };
+  if (!p || p.v !== 1 || p.kind !== 'score' || TESTS.indexOf(p.test) < 0 || !COURSE.test(String(p.course))) return { ok: false, error: 'unknown score format' };
   const right = Math.floor(Number(p.right)), total = Math.floor(Number(p.total));
   if (!(total >= 1 && total <= 50 && right >= 0 && right <= total)) return { ok: false, error: 'bad score' };
   if (!allowed()) return { ok: false, error: 'busy' };

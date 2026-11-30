@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Akoo Español · Spanish from A1</title>
+<meta name="description" content="Akoo Español: Spanish from zero, one rule per week, each a small painted 3D world with audio and a quiz. If a parrot can learn to talk, so can you.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Akoo">
+<meta property="og:title" content="Akoo Español · Spanish from A1">
+<meta property="og:description" content="Spanish from zero, one rule per week, each a small painted 3D world with audio and a quiz. If a parrot can learn to talk, so can you.">
+<meta property="og:url" content="https://kasamens.github.io/akoo/es/">
+<meta property="og:image" content="https://kasamens.github.io/akoo/shared/og/akoo.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Akoo’s parrot on a perch in a painted tabletop scene.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Akoo Español · Spanish from A1">
+<meta name="twitter:description" content="Spanish from zero, one rule per week, each a small painted 3D world with audio and a quiz. If a parrot can learn to talk, so can you.">
+<meta name="twitter:image" content="https://kasamens.github.io/akoo/shared/og/akoo.jpg">
+<meta name="twitter:image:alt" content="Akoo’s parrot on a perch in a painted tabletop scene.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%9C%3C/text%3E%3C/svg%3E">
+<script>
+window.AKOO = {
+  lang: 'es', voice: 'es', name: 'Español',
+  levels: { 0: 'Start here', 1: 'A1 · Beginner' },
+  ui: {
+    listen: 'escuchar', listenLabel: 'Escuchar', novoice: 'No Spanish voice was found on this device, so the ▶ escuchar buttons are hidden.',
+    quiz: { correct: 'correcto', perfect: '¡perfecto!', again: 'Otra vez', right: '¡Muy bien!', wrong: 'No del todo.', check: 'Comprobar', undo: 'Atrás' },
+  },
+};
+</script>
+<script src="../shared/progress.js?v=41f0bc33"></script>
+<link rel="preload" href="../shared/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared/fonts/fonts.css?v=9f851a58">
+<link rel="stylesheet" href="../shared/style.css?v=082dbc74">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#11151b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ece3d0" media="(prefers-color-scheme: light)">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="rough" x="-10%" y="-300%" width="120%" height="700%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.035 0.5" numOctaves="2" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" scale="4"/>
+  </filter>
+</svg>
+
+<div class="shell" id="top">
+  <header class="mbar">
+    <a class="logo" href="#akoo">Akoo</a>
+    <span class="cur" id="mcur"></span>
+    <div class="langpick"></div>
+    <button type="button" class="btn ghost menubtn" id="menubtn" aria-controls="side" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Lessons
+    </button>
+  </header>
+  <div class="scrim" id="scrim" aria-hidden="true"></div>
+  <aside id="side" aria-label="Lessons menu">
+    <button type="button" class="btn ghost closebtn" id="closebtn" aria-label="Close lessons menu">Close ✕</button>
+    <div class="brand">
+      <span class="eyebrow">Español · A1 pilot · one rule a week</span>
+      <h1><a href="../" class="home">Akoo</a></h1>
+      <p class="protect"><a href="#akoo/protect">🦜 Wild grey parrots are endangered. See how to help →</a></p>
+      <p class="legend" aria-label="Colour key for word blocks"><span style="background:var(--subj)">subject</span><span style="background:var(--verb)">verb</span><span style="background:var(--verb2)">infinitive</span><span style="background:var(--c4)">no</span><span style="background:var(--obj)">object</span><span style="background:var(--conn)">connector</span></p>
+      <div class="langpick"></div>
+      <button type="button" class="btn ghost themebtn" id="themebtn">Daylight</button>
+    </div>
+    <nav id="nav" aria-label="Lessons by level and week"></nav>
+    <section class="prog" aria-labelledby="progh">
+      <h3 class="eyebrow" id="progh">Your progress</h3>
+      <p class="progsum" id="progsum"></p>
+      <div class="progbtns">
+        <button type="button" class="btn ghost" data-prog="export">Back up</button>
+        <button type="button" class="btn ghost" data-prog="import">Restore</button>
+        <button type="button" class="btn ghost" data-prog="reset">Reset</button>
+      </div>
+      <div id="progpanel"></div>
+      <p class="progmsg" id="progmsg" role="status" aria-live="polite"></p>
+    </section>
+  </aside>
+  <main>
+    <div class="head">
+      <span class="eyebrow" id="day"></span>
+      <h2 id="title"></h2>
+      <svg class="stroke" viewBox="0 0 320 12" preserveAspectRatio="none" aria-hidden="true"><path d="M3 8 C 70 2, 150 11, 317 4"/></svg>
+      <p class="tagline" id="tagline"></p>
+    </div>
+    <div class="card">
+      <p id="prompt"></p>
+      <div id="stage" role="img" aria-label="Interactive 3D illustration of the grammar rule"></div>
+      <div id="controls"></div>
+    </div>
+    <div id="body"></div>
+    <nav id="pager" aria-label="Previous and next topic"></nav>
+  </main>
+</div>
+
+
+<script src="../shared/vendor/three.min.js?v=9274bbce"></script>
+<script src="../shared/app.js?v=e34ce4dc"></script>
+<script src="../shared/kit.js?v=d2d2f668"></script>
+<script src="../shared/vocab.js?v=7a0cc44e"></script>
+<script src="../shared/review.js?v=7b691214"></script>
+<script src="scenes/start.js?v=55ec0f28"></script>
+<script src="scenes/a1.js?v=a0c98458"></script>
+<script src="../shared/placement.js?v=4a4bff4a"></script>
+<script src="../shared/ui.js?v=97a51cd2"></script>
+<script src="../shared/feedback.js?v=63f003da"></script>
+<script src="../shared/offline.js?v=851b2a9c"></script>
+<script src="../shared/analytics.js?v=28807ddc" defer></script>

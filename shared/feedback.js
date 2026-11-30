@@ -14,7 +14,7 @@
   const LIVE = !!ENDPOINT || DRY;
   const QUEUE = 'akoo:feedback-queue', SENT = 'akoo:feedback-sent';
   const LIMIT = 3, WINDOW_MS = 10 * 60 * 1000, MIN_MS = 3000;
-  const THANKS = { de: 'Danke!', fr: 'Merci !' }[COURSE] || 'Thank you!';
+  const THANKS = { de: 'Danke!', fr: 'Merci !', es: '¡Gracias!' }[COURSE] || 'Thank you!';
   const TYPES = [
     ['idea', '💡 Idea'], ['confusing', '🤔 Confusing'], ['mistake', '🐞 Mistake or typo'], ['praise', '💚 Praise'], ['other', 'Other'],
   ];
@@ -248,7 +248,7 @@
       p.className = 'fb-lesson';
       p.append(button('Something off in this lesson? Tell us →', 'fb-link', 'lesson'));
       // native speakers checking the language: the form starts on "Mistake or typo"; useful fixes get credited on /thanks
-      const NATIVE = { de: 'Native German speaker? Report a language mistake →', fr: 'Native French speaker? Report a language mistake →' }[COURSE];
+      const NATIVE = { de: 'Native German speaker? Report a language mistake →', fr: 'Native French speaker? Report a language mistake →', es: 'Native Spanish speaker? Report a language mistake →' }[COURSE];
       if (NATIVE) p.append(document.createTextNode(' · '), button(NATIVE, 'fb-link', 'lesson', 'mistake'));
       pager.after(p);
     }

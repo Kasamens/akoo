@@ -556,14 +556,14 @@
   // ---------- speech ----------
   const CFG = window.AKOO || {};
   const VLANG = (CFG.voice || 'de').toLowerCase();
-  const VMAIN = { de: 'de-DE', fr: 'fr-FR' }[VLANG] || VLANG;
+  const VMAIN = { de: 'de-DE', fr: 'fr-FR', es: 'es-ES' }[VLANG] || VLANG;
   let deVoice = null; // the course-language voice (name kept from the German-only days)
   const lc = v => String(v.lang).replace('_', '-').toLowerCase();
   // One voice per language, no menu. German: Apple's Anna (Mac, iPhone, iPad), then Google Deutsch (Chrome on
-  // Windows / Android). French: Google français (Chrome). Otherwise the browser's best built-in voice:
+  // Windows / Android). French: Google français (Chrome). Spanish: Apple's Mónica, then Google español. Otherwise the browser's best built-in voice:
   // natural / premium / enhanced first, the main region over others, Apple's novelty voices (Eddy, Grandpa …) never.
   const NOVELTY = /^(eddy|flo|grandma|grandpa|jacques|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|junior|organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/i;
-  const FIRST = { de: /^anna\b/i }[VLANG]; // a named first choice, ahead of Google
+  const FIRST = { de: /^anna\b/i, es: /^m[oó]nica\b/i }[VLANG]; // a named first choice, ahead of Google
   const vscore = v => (FIRST && FIRST.test(v.name) ? 2000 : 0)
     + (/google/i.test(v.name) ? 1000 : 0)
     + (lc(v) === VMAIN.toLowerCase() ? 100 : 0)

@@ -4,7 +4,7 @@
   // one save per course language (akoo:de:v1, akoo:fr:v1); the theme lives in akoo:prefs, shared by all courses
   const LANG = ((window.AKOO && window.AKOO.lang) || 'de').toLowerCase();
   const KEY = `akoo:${LANG}:v1`, PREFS = 'akoo:prefs', OLD = 'akoo:v1';
-  const LANG_NAME = { de: 'German', fr: 'French' };
+  const LANG_NAME = { de: 'German', fr: 'French', es: 'Spanish' };
   const PASS = 4; // a lesson counts as finished at 4/5 or better
   const today = () => new Date().toISOString().slice(0, 10);
   const blank = () => ({ v: 1, created: today(), last: null, lessons: {}, review: [], prefs: {} });

@@ -64,10 +64,12 @@
   const FLAGS = {
     de: '<svg viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#DD0000"/><rect y="2" width="5" height="1" fill="#FFCE00"/></svg>',
     fr: '<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#002395"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ED2939"/></svg>',
+    es: '<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="3" height="2" fill="#AA151B"/><rect y="0.5" width="3" height="1" fill="#F1BF00"/></svg>',
   };
   const LANGS = [
     { code: 'de', name: 'Deutsch', en: 'German' },
     { code: 'fr', name: 'Français', en: 'French' },
+    { code: 'es', name: 'Español', en: 'Spanish' },
   ];
   const cur = (window.AKOO && window.AKOO.lang) || 'de';
   const me = LANGS.find(l => l.code === cur) || LANGS[0];

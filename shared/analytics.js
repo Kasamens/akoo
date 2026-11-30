@@ -36,7 +36,7 @@
   const live = !debug && !local && !blocked;
 
   // course language from the course config, else from the path (/de/, /fr/)
-  const lang = () => (window.AKOO && window.AKOO.lang) || ((location.pathname.match(/\/(de|fr)\//) || [])[1]) || '';
+  const lang = () => (window.AKOO && window.AKOO.lang) || ((location.pathname.match(/\/([a-z]{2})\//) || [])[1]) || '';
   // site path without the GitHub Pages project prefix: /akoo/de/ -> /de/
   const base = () => location.pathname.replace(/^\/akoo(?=\/)/, '') || '/';
   const lessonPath = id => base().replace(/\/?$/, '/') + id;
@@ -127,6 +127,6 @@
     const href = a.getAttribute('href') || '';
     if (/#akoo\/protect$/.test(href)) window.AkooStats.event('protect-click');
     else if (a.closest('.langpick') && a.getAttribute('lang')) window.AkooStats.event('lang-' + a.getAttribute('lang'));
-    else if (a.classList.contains('course')) { const m = href.match(/^(de|fr)\//); if (m) window.AkooStats.event('lang-' + m[1]); }
+    else if (a.classList.contains('course')) { const m = href.match(/^([a-z]{2})\//); if (m) window.AkooStats.event('lang-' + m[1]); }
   }, true);
 })();
