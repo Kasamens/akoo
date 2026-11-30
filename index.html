@@ -81,6 +81,13 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
       <p class="mine" data-lang="fr" data-total="24"></p>
       <span class="go">Start French →</span>
     </a>
+    <a class="course" href="es/" lang="en">
+      <span class="flag" aria-hidden="true">🇪🇸</span>
+      <h2 lang="es">Español</h2>
+      <p>Spanish from zero: 8 A1 lessons. <b>Pilot</b>: A2 and B1 come later.</p>
+      <p class="mine" data-lang="es" data-total="8"></p>
+      <span class="go">Start Spanish →</span>
+    </a>
     <details class="course placecard" lang="en">
       <summary>
         <span class="flag" aria-hidden="true">🧭</span>
@@ -92,6 +99,7 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
       <div class="pickrow">
         <a class="langbtn" href="de/#placement" lang="de"><span aria-hidden="true">🇩🇪</span> Deutsch</a>
         <a class="langbtn" href="fr/#placement" lang="fr"><span aria-hidden="true">🇫🇷</span> Français</a>
+        <a class="langbtn" href="es/#placement" lang="es"><span aria-hidden="true">🇪🇸</span> Español</a>
       </div>
     </details>
   </div>
@@ -109,6 +117,6 @@ document.querySelectorAll('.mine').forEach(el => {
   } catch (e) {}
 });
 </script>
-<script src="shared/feedback.js?v=b559c7b8"></script>
+<script src="shared/feedback.js?v=63f003da"></script>
 <script src="shared/offline.js?v=851b2a9c"></script>
-<script src="shared/analytics.js?v=1649552a" defer></script>
+<script src="shared/analytics.js?v=28807ddc" defer></script>

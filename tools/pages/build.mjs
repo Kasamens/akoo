@@ -34,8 +34,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SITE = 'https://kasamens.github.io/akoo/';
-const COURSES = ['de', 'fr'];
-const LANG_EN = { de: 'German', fr: 'French' };
+const COURSES = ['de', 'fr', 'es'];
+const LANG_EN = { de: 'German', fr: 'French', es: 'Spanish' };
 
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const exists = p => fs.existsSync(path.join(ROOT, p));

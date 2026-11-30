@@ -8,7 +8,7 @@
 const INBOX = 'akoobird@gmail.com';
 const MAX_PER_HOUR = 30;                 // across all visitors, to stop floods
 const TYPES = ['idea', 'confusing', 'mistake', 'praise', 'other'];
-const COURSES = ['de', 'fr', 'site'];
+const COURSE = /^([a-z]{2}|site)$/;      // any two-letter course code, or the site itself, so a new language needs no change here
 
 function doPost(e) {
   try {
@@ -42,7 +42,7 @@ function doGet() {
 function check(p) {
   if (!p || p.v !== 1) return 'unknown message format';
   if (TYPES.indexOf(p.type) < 0) return 'unknown feedback type';
-  if (COURSES.indexOf(p.course) < 0) return 'unknown course';
+  if (!COURSE.test(String(p.course))) return 'unknown course';
   const m = String(p.message || '').trim();
   if (m.length < 10) return 'message is too short';
   if (m.length > 2000) return 'message is too long';
