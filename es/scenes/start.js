@@ -66,7 +66,7 @@
     body: `
 <section>
   <p class="rule">If a parrot can learn to talk, so can you, given the right material and direction.</p>
-  <p><b>Akoo</b> means parrot in Twi. Ghana’s forests are home to the African grey parrot, the species best known for learning human words. The idea behind the app is simple: if a bird can pick up a language, a person with a clear path and good material can too. This Spanish path starts from zero. It is a pilot: the eight A1 lessons are here now, and A2 and B1 will follow, one grammar rule a week, each as a small interactive 3D world.</p>
+  <p><b>Akoo</b> means parrot in Twi. Ghana’s forests are home to the African grey parrot, the species best known for learning human words. The idea behind the app is simple: if a bird can pick up a language, a person with a clear path and good material can too. This Spanish path starts from zero and runs through A1 and A2 (B1 is coming), one grammar rule a week, each as a small interactive 3D world.</p>
 </section>
 <section id="protect">
   <div class="try">
@@ -114,7 +114,7 @@
     ['Words tied to wants', 'Learn the words for your life first: your food, your job, your city', 'Lessons use travel, home and work themes'],
     ['Solo sound play', 'Talk to yourself: describe what you are doing, in Spanish, out loud', '“Repetir”, then say it again without the audio'],
     ['Recombines', 'Swap one word in a chunk: Quiero un té, … un churro', 'The chips under each 3D scene'],
-    ['Open-ended learner', 'Age is no excuse. Steady weekly hours beat talent', 'One rule a week: 8 weeks of grammar for A1'],
+    ['Open-ended learner', 'Age is no excuse. Steady weekly hours beat talent', 'One rule a week: 16 weeks of grammar, A1 to A2'],
   ])}
   <p>One honest limit: a parrot can repeat a phrase without knowing what it means. Alex mattered because his words were tied to real objects and wants. So never learn a chunk without its meaning. Every phrase on this site comes with an English line.</p>
 </section>

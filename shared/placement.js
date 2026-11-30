@@ -64,7 +64,7 @@
 
   MM.page({
     id: 'placement', label: 'Akoo', title: 'Where do I start?',
-    tagline: 'Up to 45 grammar questions, level by level, taken from the lessons themselves. Pass a level and you climb a step.',
+    tagline: `${PER} grammar questions per level, taken from the lessons themselves. Pass a level and you climb a step.`,
     prompt: `Answer ${PER} questions for each level. ${PASS} right and you climb to the next step.`,
     body: `<section id="ptest"><h2>Placement test</h2><div class="pl-age"></div><div data-placement></div></section>
 <section><h2>How it works</h2>
