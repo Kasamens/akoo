@@ -668,6 +668,16 @@
           });
           opts.appendChild(b);
         });
+        if (q.idk) { // an honest "not yet" (the placement test): counts as a miss and shows the answer
+          const b = Object.assign(document.createElement('button'), { type: 'button', className: 'opt idk', textContent: q.idk });
+          b.addEventListener('click', () => {
+            if (li.dataset.done) return; li.dataset.done = '1';
+            btns[q.a].classList.add('is-right');
+            [...opts.children].forEach(x => x.setAttribute('aria-disabled', 'true'));
+            finish(li, false, q);
+          });
+          opts.appendChild(b);
+        }
       }
       ol.appendChild(li);
     });
