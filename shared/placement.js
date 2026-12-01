@@ -1,11 +1,11 @@
 /* Akoo placement test: "Where should I start?"
  * Modelled on common online placement tests (Goethe-Institut ~30 items in 15-20 min, the EU Academy's
- * French test 31 items): multiple choice on grammar and vocabulary, level by level, stopping at the first
- * level you don't pass. Each level has 10 questions: 7 grammar questions from the lesson quizzes, spread
- * across the level, and 3 vocabulary questions built from the lessons' word lists.
- * 7 or more right moves you up a level; otherwise it recommends a starting week and links to it.
+ * French test 31 items): multiple choice, level by level, stopping at the first level you don't pass.
+ * Each level has 15 grammar questions from the lesson quizzes, spread across the level (no vocabulary).
+ * About 70% right moves you up a level; otherwise it recommends a starting week and links to it.
  * Works for any course: levels are the lesson "week" groups (1 A1, 2 A2, 3 B1) that the course has.
- * Nothing is saved and missed questions don't go into the review pile: you haven't studied them yet.
+ * Progress isn't touched and missed questions don't go into the review pile: you haven't studied them yet.
+ * One anonymous score row per level is sent through AkooStats (see the privacy page).
  * Loaded after shared/app.js, shared/kit.js and the scene files; adds a sidebar link and the #placement page.
  */
 (function () {
@@ -14,6 +14,7 @@
   if (!MM || !MM.page || !G) return;
 
   const PER = 15, PASS = 11; // 11 of 15 is about 70%, the usual pass mark
+  const passMark = n => Math.min(PASS, Math.ceil(n * 0.7)); // same bar if a level ever yields fewer questions
   const LEVELS = (window.AKOO && window.AKOO.levels) || { 1: 'A1', 2: 'A2', 3: 'B1' };
   const short = w => String(LEVELS[w] || '').split('·')[0].trim() || `Level ${w}`;
   const wk = s => `Week ${s.day}`;
@@ -69,7 +70,7 @@
     body: `<section id="ptest"><h2>Placement test</h2><div class="pl-age"></div><div data-placement></div></section>
 <section><h2>How it works</h2>
   <p>Like the placement tests language schools use, it’s multiple choice and goes level by level. Each level asks <b>${PER} grammar questions</b>, taken from lessons spread across the level. Get <b>${PASS} or more</b> right and you move up; the test stops at the first level you don’t pass. Then you get a starting week: the first lesson you missed there, or the start of the level if half or more of it was new.</p>
-  <p>It takes about 15 to 25 minutes, nothing is saved, and you can take it again any time for different questions. It’s a guide, not a grade: if a lesson feels easy, skim it and move on. It tests grammar only, not vocabulary, listening or speaking.</p>
+  <p>It takes about 15 to 25 minutes, it doesn’t change your progress, and you can take it again any time for different questions. It’s a guide, not a grade: if a lesson feels easy, skim it and move on. It tests grammar only, not vocabulary, listening or speaking.</p>
 </section>`,
     mount(ctx) {
       const K = G.kit(ctx);
@@ -113,7 +114,7 @@
       }
       function done(lv, res) {
         const right = res.filter(r => r.ok).length, out = host.querySelector('.pl-out');
-        const passed = right >= PASS;
+        const passed = right >= passMark(res.length);
         if (passed) moveTo(stage);
         // one anonymous row per level taken: the score, the outcome, and which lessons the misses came from
         const report = result => window.AkooStats && AkooStats.score && AkooStats.score({ test: 'placement', level: short(lv.w), right, total: res.length, result, missed: res.filter(r => !r.ok).map(r => r.s.id) });

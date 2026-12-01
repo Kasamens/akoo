@@ -1,7 +1,7 @@
 {
   "name": "Akoo",
   "short_name": "Akoo",
-  "description": "German and French from A1 to B1, one grammar rule a week, each a small painted 3D world with audio and a quiz.",
+  "description": "German, French and Spanish from zero, one grammar rule a week, each a small painted 3D world with audio and a quiz.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
