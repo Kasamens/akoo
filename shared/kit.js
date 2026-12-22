@@ -328,23 +328,109 @@
     for (let i = 0; i < 70; i++) { g.fillStyle = dark ? 'rgba(255,200,110,.85)' : 'rgba(255,240,200,.55)'; g.fillRect(12 + Math.random() * 1380, 690 + Math.random() * 110, 9, 13); }
     const t = new window.THREE.CanvasTexture(c); return t;
   }
+  // A damped spring: x chases t. kick() adds speed, so a hit overshoots and settles by itself.
+  function spring(k, d, x) { return { k, d, x: x || 0, v: 0, t: x || 0, kick(v) { this.v += v; }, step(h) { this.v += ((this.t - this.x) * this.k - this.v * this.d) * h; this.x += this.v * h; } }; }
+  const stepAll = (list, dt) => { const n = Math.max(1, Math.ceil(dt / 0.012)); for (let q = 0; q < n; q++) for (const s of list) s.step(dt / n); };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  // Akoo as an actor. Every joint is a spring, so nothing stops dead: the head leads, wings and tail follow.
+  // An act is a list of [seconds, pose]; a pose gives joint targets and holds until the next one. Between acts
+  // Akoo breathes, blinks and glances around, or watches whatever look() points at.
   function bird(ctx, K) {
-    const T = K.T, g = new T.Group(), head = new T.Group(), W = [];
-    const grey = '#8d99a8', pale = '#dfe3e2';
-    const b = K.sph(0.55, grey); b.scale.set(0.86, 1.2, 0.82); g.add(b);
-    const be = K.sph(0.44, pale, { ink: false }); be.scale.set(0.8, 1.02, 0.6); be.position.set(0, -0.06, 0.24); g.add(be);
-    head.position.set(0, 0.8, 0.06); g.add(head); head.add(K.sph(0.4, grey));
+    const T = K.T, g = new T.Group(), foot = new T.Group(), bod = new T.Group(), head = new T.Group(), tail = new T.Group(), jaw = new T.Group(), W = [], EY = [], feet = [];
+    const grey = '#8d99a8', pale = '#dfe3e2', dark = '#66748a', F = 0.66;
+    foot.position.y = -F; bod.position.y = F; foot.add(bod); g.add(foot); // squash and stretch pivots at the feet
+    const b = K.sph(0.55, grey); b.scale.set(0.86, 1.2, 0.82); bod.add(b);
+    const be = K.sph(0.44, pale, { ink: false }); be.scale.set(0.8, 1.02, 0.6); be.position.set(0, -0.06, 0.24); bod.add(be);
+    head.position.set(0, 0.8, 0.06); bod.add(head); head.add(K.sph(0.4, grey));
     [1, -1].forEach(s => {
       const f = K.sph(0.19, '#fffaf0', { ink: false }); f.scale.set(0.8, 1, 0.6); f.position.set(0.19 * s, 0.05, 0.25); head.add(f);
-      const y = K.sph(0.085, '#f2c14b', { ink: 0.5 }); y.position.set(0.23 * s, 0.09, 0.33); head.add(y);
-      const p = K.sph(0.05, 'ink', { ink: false }); p.position.set(0.24 * s, 0.09, 0.39); head.add(p);
-      const w = new T.Group(), m = K.sph(0.42, '#66748a'); m.scale.set(0.34, 1.05, 0.72); m.position.y = -0.35; w.add(m); w.position.set(0.44 * s, 0.28, -0.04); w.rotation.z = 0.12 * s; g.add(w); W.push(w);
-      const c = K.sph(0.09, 'ink', { ink: false }); c.position.set(0.15 * s, -0.66, 0.2); g.add(c);
+      const y = K.sph(0.092, '#f2c14b', { ink: 0.5 }); y.position.set(0.22 * s, 0.09, 0.33); head.add(y);
+      const p = K.sph(0.052, 'ink', { ink: false }); head.add(p);
+      const l = K.sph(0.115, '#a9b3bf', { ink: 0.4 }); l.position.set(0.225 * s, 0.09, 0.335); l.visible = false; head.add(l);
+      const br = K.sph(0.1, dark, { ink: false }); br.scale.set(1.05, 0.26, 0.5); head.add(br);
+      EY.push({ s, p, l, br });
+      const w = new T.Group(), m = K.sph(0.42, dark), tip = new T.Group(), m2 = K.sph(0.3, '#56637a'); m.scale.set(0.34, 0.95, 0.72); m.position.y = -0.3; w.add(m);
+      tip.position.y = -0.5; m2.scale.set(0.3, 1, 0.62); m2.position.set(0, -0.16, -0.05); tip.add(m2); w.add(tip); w.position.set(0.44 * s, 0.3, -0.04); bod.add(w); W.push({ s, w, tip });
+      const c = K.sph(0.09, 'ink', { ink: false }); c.position.set(0.15 * s, -F, 0.2); g.add(c); feet.push(c);
     });
     const k = ctx.solid(new T.ConeGeometry(0.15, 0.4, 16), '#262b33', { ink: 0.5 }); k.rotation.x = Math.PI / 2 + 0.8; k.position.set(0, -0.08, 0.44); head.add(k);
-    const t = K.box(0.36, 0.9, 0.12, '#d23b2e'); t.position.set(0, -1, -0.3); t.rotation.x = -0.25; g.add(t);
-    let talk = 0; g.userData.talk = () => { talk = 0.9; };
-    ctx.onFrame((dt, q) => { talk = Math.max(0, talk - dt); if (ctx.reduce) return; head.rotation.x = talk ? Math.sin(talk * 22) * 0.26 : Math.sin(q * 0.9) * 0.05; head.rotation.y = talk ? 0 : Math.sin(q * 0.55) * 0.3; W.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (0.12 + (talk ? Math.max(0, Math.sin(talk * 24)) * 0.5 : 0)); }); });
+    const lo = ctx.solid(new T.ConeGeometry(0.1, 0.22, 14), '#3a404b', { ink: 0.5 }); lo.rotation.x = Math.PI / 2 + 0.95; lo.position.set(0, -0.06, 0.08); jaw.position.set(0, -0.16, 0.3); jaw.add(lo); head.add(jaw);
+    const t = K.box(0.36, 0.9, 0.12, '#d23b2e'); t.position.y = -0.4; tail.add(t); tail.position.set(0, -0.6, -0.2); bod.add(tail);
+
+    const J = { yaw: spring(170, 17), pitch: spring(190, 16), roll: spring(130, 13), sq: spring(260, 15), lean: spring(90, 11), bow: spring(110, 12), wing: spring(150, 11, 0.1), tip: spring(90, 8), tail: spring(80, 6), jaw: spring(700, 34), lid: spring(900, 52), brow: spring(220, 18), worry: spring(160, 17), fluff: spring(170, 12), wide: spring(200, 18) };
+    const all = Object.values(J), REST = { yaw: 0, pitch: 0, roll: 0, sq: 0, lean: 0, bow: 0, wing: 0.1, jaw: 0, lid: 0, brow: 0, worry: 0, fluff: 0, wide: 0 };
+    const rnd = (a, z) => a + Math.random() * (z - a), v = new T.Vector3();
+    let act = null, at = 0, pose = {}, y = 0, vy = 0, air = false, target = null, glance = { yaw: 0.2, pitch: 0, roll: 0 }, nextGlance = 1.5, nextBlink = 2, blink = 0, nextFidget = 8, land = () => {};
+    const play = steps => { if (ctx.reduce) return; act = steps.slice(); at = 0; pose = {}; };
+    const api = g.userData = {
+      look(o) { if (o !== target) { target = o; if (o) J.lid.kick(4); } }, // a Vector3 that may keep moving, or null
+      onLand(f) { land = f; },
+      busy: () => !!act,
+      say(word) { // wind up, then one beak clap per syllable
+        const n = clamp((String(word).match(/[aeiouyäöüàâéèêëîïôûùáíóúœ]+/gi) || [1]).length, 1, 6), a = [[0, { sq: -0.07, pitch: -0.2, brow: 0.5 }]];
+        for (let i = 0; i < n; i++) a.push([0.1 + i * 0.19, { jaw: 1, pitch: 0.2, sq: 0.06, wing: i ? 0.16 : 0.5, brow: 0.7 }], [0.2 + i * 0.19, { jaw: 0.1, pitch: -0.04, sq: -0.03, wing: 0.12, brow: 0.4 }]);
+        a.push([0.12 + n * 0.19, { lid: 0.35 }], [0.42 + n * 0.19, null]); play(a);
+      },
+      grab() { if (!act) play([[0, { bow: 0.16, sq: 0.05, brow: 0.9, wide: 1, wing: 0.05 }], [0.45, null]]); },
+      yes() { // crouch, leap, flap, land, enjoy it
+        play([[0, { sq: -0.24, bow: 0.2, pitch: 0.25, wing: -0.02, lid: 0.3 }], [0.2, { jump: 3.7, sq: 0.24, bow: -0.08, pitch: -0.35, wing: 1.9, brow: 1, wide: 0.7, jaw: 0.8 }],
+          [0.32, { sq: 0.1, wing: 0.5, pitch: -0.2, jaw: 0.9, brow: 1 }], [0.44, { sq: 0.12, wing: 1.8, pitch: -0.1, jaw: 0.6, brow: 1 }], [0.6, { wing: 0.9, sq: 0, lid: 0.45, brow: 0.8 }],
+          [0.8, { wing: 0.15, lid: 0.55, roll: 0.22, brow: 0.7 }], [1.05, { lid: 0.55, roll: -0.18, brow: 0.7 }], [1.35, { lid: 0.3, roll: 0.05, brow: 0.3 }], [1.6, null]]);
+      },
+      no() { // a start, a head shake, then a puzzled tilt back at the words
+        const o = { worry: 1, brow: 0.5 };
+        play([[0, Object.assign({}, o, { bow: -0.16, pitch: -0.16, wide: 1, fluff: 1, wing: 0.4, sq: 0.08 })], [0.24, Object.assign({ yaw: 0.5, fluff: 0.5, own: 1 }, o)], [0.38, Object.assign({ yaw: -0.5, fluff: 0.3, own: 1 }, o)], [0.52, Object.assign({ yaw: 0.36, own: 1 }, o)], [0.66, Object.assign({ yaw: -0.22, own: 1 }, o)],
+          [0.84, Object.assign({}, o, { roll: 0.42, bow: 0.14, lean: -0.06 })], [1.7, null]]);
+      },
+      hello() { play([[0, { sq: -0.1, bow: 0.1, lid: 0.6 }], [0.16, { sq: 0.1, wingR: 2.2, roll: 0.16, brow: 0.9 }], [0.36, { wingR: 1.5, roll: 0.16, brow: 0.9 }], [0.54, { wingR: 2.2, roll: 0.2, brow: 0.9, lid: 0.35 }], [0.74, { wingR: 1.5, roll: 0.16, lid: 0.35 }], [0.95, null]]); },
+      ruffle() { play([[0, { fluff: 1, sq: -0.06, lid: 0.8, bow: 0.06 }], [0.22, { fluff: 1, roll: 0.24, lid: 1, wing: 0.4 }], [0.3, { fluff: 1, roll: -0.24, lid: 1, wing: 0.3 }], [0.38, { fluff: 0.9, roll: 0.22, lid: 1, wing: 0.4 }], [0.46, { fluff: 0.6, roll: -0.16, lid: 1, wing: 0.25 }], [0.6, { sq: 0.05, brow: 0.4 }], [0.9, null]]); },
+      stretch() { play([[0, { sq: -0.08, lean: 0.05 }], [0.25, { sq: 0.1, wingR: 1.5, lean: 0.14, roll: -0.2, lid: 0.7 }], [1.1, { lid: 0.2 }], [1.35, null]]); },
+    };
+    function draw(q) {
+      const j = J, inv = 1 / Math.sqrt(Math.max(0.5, 1 + j.sq.x)), fl = 1 + j.fluff.x * 0.12;
+      foot.scale.set(inv * fl, 1 + j.sq.x, inv * fl); foot.rotation.set(j.bow.x, 0, j.lean.x); foot.position.y = -F + y;
+      feet.forEach((c, i) => { c.position.y = -F + Math.max(0, y - 0.02) * 0.92; c.position.z = 0.2 - Math.min(0.1, y * 0.3); });
+      head.rotation.set(j.pitch.x, j.yaw.x, j.roll.x); jaw.rotation.x = clamp(j.jaw.x, 0, 1.1) * 0.65;
+      tail.rotation.set(0.28 + j.tail.x, 0, -j.lean.x * 1.4);
+      W.forEach(({ s, w, tip }) => { const o = j.wing.x + (s < 0 ? wr.x : 0); w.rotation.z = s * o; w.rotation.x = -o * 0.12; tip.rotation.z = s * clamp((o - j.tip.x) * -0.9 + o * 0.12, -0.9, 0.9); });
+      const lid = clamp(j.lid.x, 0, 1);
+      EY.forEach(({ s, p, l, br }) => {
+        p.position.set(0.23 * s + ex.x * 0.035, 0.09 + ey.x * 0.03, 0.392 - Math.abs(ex.x) * 0.012); p.scale.setScalar(1 + j.wide.x * 0.28);
+        l.visible = lid > 0.04; l.scale.set(1, Math.max(0.05, lid), 1); l.position.y = 0.09 + 0.11 * (1 - lid);
+        br.position.set(0.21 * s, 0.235 + j.brow.x * 0.055 - lid * 0.03, 0.29); br.rotation.z = s * (0.12 - j.worry.x * 0.5);
+      });
+    }
+    const ex = spring(420, 34), ey = spring(420, 34), wr = spring(150, 11); all.push(ex, ey, wr);
+    ctx.onFrame((dt, q) => {
+      if (ctx.reduce) return;
+      // --- what to look at
+      let yaw = glance.yaw, pitch = glance.pitch, roll = glance.roll;
+      if (target) { g.worldToLocal(v.copy(target)); v.sub(head.position); yaw = clamp(Math.atan2(v.x, Math.max(0.2, v.z)), -1.15, 1.15); pitch = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.62); roll = clamp(-yaw * 0.12, -0.2, 0.2); }
+      else if ((nextGlance -= dt) < 0) {
+        const old = glance.yaw; nextGlance = rnd(0.9, 3.4); glance = { yaw: rnd(-0.75, 0.95), pitch: rnd(-0.12, 0.28), roll: Math.random() < 0.35 ? rnd(-0.3, 0.3) : 0 };
+        if (Math.abs(old - glance.yaw) > 0.6) blink = 0.13; // eyes shut through a big turn
+      }
+      if ((nextBlink -= dt) < 0) { blink = 0.12; nextBlink = Math.random() < 0.2 ? 0.28 : rnd(1.8, 4.6); }
+      blink = Math.max(0, blink - dt);
+      if (!act && !target && (nextFidget -= dt) < 0) { nextFidget = rnd(7, 13); api[Math.random() < 0.55 ? 'ruffle' : 'stretch'](); }
+      // --- the act
+      if (act) {
+        at += dt;
+        while (act && act.length && at >= act[0][0]) { pose = act.shift()[1]; if (!pose) { act = null; pose = {}; } else if (pose.jump) { vy = pose.jump; air = true; } }
+      }
+      for (const n in REST) J[n].t = pose[n] != null ? pose[n] : REST[n];
+      wr.t = pose.wingR ? pose.wingR - 0.1 : 0;
+      if (!pose.own) J.yaw.t = yaw; J.pitch.t += pitch * (act ? 0.6 : 1); J.roll.t += roll;
+      if (!act) { J.sq.t = Math.sin(q * 2.1) * 0.014; J.wing.t += Math.sin(q * 2.1 - 0.7) * 0.02; }
+      if (blink > 0) J.lid.t = 1;
+      ex.t = clamp((yaw - J.yaw.x) * 2.2 + yaw * 0.35, -1, 1); ey.t = clamp(-(pitch - J.pitch.x) * 1.6 - pitch * 0.5, -1, 1); // eyes get there before the head
+      // --- the jump is ballistic, so it has weight
+      if (air) { vy -= 14.5 * dt; y += vy * dt; if (y <= 0 && vy < 0) { y = 0; air = false; J.sq.kick(vy * 1.5); J.tail.kick(vy * 1.1); land(-vy); } }
+      J.tip.t = J.wing.x; J.tail.t = -J.bow.x * 0.8 + (air ? clamp(vy * 0.09, -0.4, 0.4) : 0) + J.sq.x * -0.6;
+      stepAll(all, dt); draw(q);
+    });
+    J.yaw.x = 0.2; draw(0);
     return g;
   }
   function cafeScene(ctx, cfg) {
@@ -357,23 +443,38 @@
     far(K.at(K.box(40, 0.34, 3.1, '#a9693f'), 0, -0.64, -0.35)); far(K.at(K.box(40, 0.1, 3.16, 'brass', { ink: 0.6 }), 0, -0.86, -0.35)); far(K.at(K.box(40, 4, 2.7, '#2c6e6a'), 0, -2.9, -0.35));
     for (let i = -12; i <= 12; i++) far(K.at(K.box(0.07, 4, 0.05, '#1d4f4d', { ink: false }), i * 1.05, -2.9, 1.01));
     // striped awning
-    const aw = new T.Group(); for (let i = -13; i <= 13; i++) { const col = i % 2 ? '#fbf0d8' : '#cf3f55'; const a = K.box(0.9, 0.12, 1.7, col, { ink: 0.5 }); a.rotation.x = 0.5; a.position.set(i * 0.9, 0.3, -0.7); aw.add(a); const s = K.cyl(0.45, 0.45, 0.1, col, 22, { ink: 0.5 }); s.rotation.x = Math.PI / 2; s.position.set(i * 0.9, -0.14, 0.06); aw.add(s); }
+    const aw = new T.Group(), flaps = []; for (let i = -13; i <= 13; i++) { const col = i % 2 ? '#fbf0d8' : '#cf3f55'; const a = K.box(0.9, 0.12, 1.7, col, { ink: 0.5 }); a.rotation.x = 0.5; a.position.set(i * 0.9, 0.3, -0.7); aw.add(a); const s = K.cyl(0.45, 0.45, 0.1, col, 22, { ink: 0.5 }); s.rotation.x = Math.PI / 2; s.position.set(i * 0.9, -0.14, 0.06); aw.add(s); flaps.push(s); }
     far(aw); lit(aw); ctx.scene.add(aw);
     const S = stageRow(ctx, K, { pos: K.V(0, 0, 0.35) });
     // lamp over position 2
-    const lamp = new T.Group(); lamp.add(K.cyl(0.02, 0.02, 3, 'ink', 6, { ink: false })); lamp.children[0].position.y = 1.7;
+    const lampTop = new T.Group(), lamp = new T.Group(), CORD = 3.2; lamp.position.y = -CORD; lampTop.add(lamp);
+    lamp.add(K.cyl(0.02, 0.02, 3, 'ink', 6, { ink: false })); lamp.children[0].position.y = 1.7;
     const shade = K.cyl(0.13, 0.46, 0.4, '#e0a63a', 24); lamp.add(shade); const bulb = K.sph(0.15, '#fff2c4', { ink: false }); K.emit(bulb, 1); bulb.position.y = -0.2; lamp.add(bulb);
-    const beam = new T.Mesh(new T.CylinderGeometry(0.42, 1.0, 1.5, 32, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(1.,.9,.6,y*.3);}' })); beam.position.y = -0.95; lamp.add(beam);
-    far(lamp); lit(lamp); ctx.scene.add(lamp);
+    const beam = new T.Mesh(new T.CylinderGeometry(0.42, 1.0, 1.5, 32, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uA: { value: 0.3 } }, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uA;varying float y;void main(){gl_FragColor=vec4(1.,.9,.6,y*uA);}' })); beam.position.y = -0.95; lamp.add(beam);
+    // the pool of light it throws on the counter, and dust drifting through the beam
+    const pool = new T.Mesh(new T.CircleGeometry(1, 40), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uA: { value: 0.3 } }, vertexShader: 'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uA;varying vec2 p;void main(){float r=length(p);gl_FragColor=vec4(vec3(1.,.8,.45)*uA*(1.-smoothstep(.25,1.,r)),1.);}' }));
+    pool.rotation.x = -Math.PI / 2; pool.scale.set(1.55, 0.95, 1); ctx.scene.add(pool);
+    const DN = 22, dust = new T.BufferGeometry(), dp = new Float32Array(DN * 3); dust.setAttribute('position', new T.BufferAttribute(dp, 3));
+    const motes = new T.Points(dust, new T.PointsMaterial({ color: '#fff0c0', size: 0.035, transparent: true, opacity: 0.75, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes);
+    far(lampTop); lit(lampTop); ctx.scene.add(lampTop);
     // Akoo on a stand, and tomorrow's coffee
     const ak = new T.Group(), b = bird(ctx, K); b.position.y = 1.62; b.rotation.y = 0.55; ak.add(b);
     const bar = K.cyl(0.07, 0.07, 1.3, 'wood', 12); bar.rotation.z = Math.PI / 2; bar.position.set(0, 0.88, 0.14); ak.add(bar); const post = K.cyl(0.07, 0.09, 1.3, 'wood', 12); post.position.y = 0.2; ak.add(post); far(ak); lit(ak); ak.scale.setScalar(0.92); ctx.scene.add(ak);
     const cup = new T.Group(); cup.add(K.cyl(0.42, 0.29, 0.52, '#fbf4e4', 28)); const cof = K.cyl(0.37, 0.37, 0.03, '#4a2a1b', 28, { ink: false }); cof.position.y = 0.26; cup.add(cof); const sau = K.cyl(0.66, 0.5, 0.09, '#cf3f55', 32); sau.position.y = -0.29; cup.add(sau);
     const han = ctx.solid(new T.TorusGeometry(0.17, 0.055, 10, 22), '#fbf4e4', { ink: 0.7 }); han.position.set(0.44, 0.02, 0); cup.add(han);
-    const puffs = [0, 1, 2].map(i => { const p = new T.Mesh(new T.SphereGeometry(0.12, 14, 10), new T.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0.4, depthWrite: false })); cup.add(p); return p; });
-    ctx.onFrame((dt, t) => puffs.forEach((p, i) => { const k = ((ctx.reduce ? 0.3 : t * 0.3) + i / 3) % 1; p.position.set(Math.sin(k * 5 + i) * 0.1, 0.42 + k * 0.95, 0); p.scale.setScalar(0.6 + k * 1.3); p.material.opacity = 0.5 * (1 - k); }));
+    const sc = document.createElement('canvas'); sc.width = sc.height = 64; { const x = sc.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,240,.9)'); gr.addColorStop(0.5, 'rgba(255,250,240,.35)'); gr.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
+    const soft = new T.CanvasTexture(sc), puffs = [0, 1, 2, 3, 4, 5].map(() => { const p = new T.Sprite(new T.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); cup.add(p); return p; });
+    const steam = t => puffs.forEach((p, i) => { const k = (t * 0.22 + i / 6) % 1, a = k * 6 + i * 0.4; p.position.set(Math.sin(a - t * 0.8) * (0.04 + k * 0.16), 0.34 + k * 1.05, 0.02); p.scale.set(0.26 + k * 0.38, 0.36 + k * 0.42, 1); p.material.rotation = Math.sin(a) * 0.5; p.material.opacity = 0.6 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (1 - k * 0.4); });
+    steam(1);
     far(cup); ctx.scene.add(cup);
     const tag = K.tag('', K.V(0, 1.4, 0), 'plate'), nums = [1, 2, 3, 4, 5].map(n => K.tag(String(n), K.V(0, 0, 0), 'num'));
+    // --- things that react: the lamp glides to the verb and swings after it, the cup jiggles when something lands
+    const L = { x: spring(34, 9), th: spring(11, 0.9), glow: spring(60, 7, 1), cup: spring(240, 7), slosh: spring(90, 3.2), perch: spring(260, 9) }, Ls = Object.values(L);
+    function placeLamp() {
+      lampTop.position.set(L.x.x, 2.35 + CORD, 0.1); lampTop.rotation.z = L.th.x; pool.position.set(L.x.x + Math.sin(L.th.x) * (CORD + 2.8), -0.462, 0.42);
+      beam.material.uniforms.uA.value = 0.3 * L.glow.x; pool.material.uniforms.uA.value = 0.26 * L.glow.x; K.emit(bulb, clamp(L.glow.x, 0, 1.6));
+    }
+    const thud = (power, x) => { L.cup.kick(power * 0.5 * (x > 0 ? 1.2 : 0.6)); L.slosh.kick(power * 0.6); L.th.kick(power * 0.02 * (x < L.x.x ? 1 : -1)); };
     const st = Object.assign({}, cfg.state), out = K.readout(); let first = true;
     // position numbers under the words; the verb's is lit. xs: slot centres while a block is being dragged
     const number = (ks, xs) => nums.forEach((t, i) => { const k = ks[i]; t.show(!!k); if (k) { t.pos.set(xs ? xs[i] : S.at(k).x, -0.86, 1.2); t.el.classList.toggle('on', k === 'V'); } });
@@ -381,19 +482,49 @@
       const d = cfg.build(st), size = S.show(d.tokens, d.keys, { snap: first, text: d.text }), w = size.w + 0.7, wide = ctx.host.clientWidth / ctx.host.clientHeight > 1.35;
       ctx.fit(w, wide ? 6.2 : w * 0.9, K.V(0, wide ? 1.35 : 1.42, 0), K.V(0, 0.2, 1));
       const vis = wide ? 6.2 : w / (ctx.host.clientWidth / ctx.host.clientHeight), top = (wide ? 1.35 : 1.42) + vis / 2;
-      const p = S.at('V'); lamp.position.set(p.x, 2.35, 0.1); tag.pos.set(p.x + 1.95, 2.45, 0.1);
+      const p = S.at('V'); L.x.t = p.x; if (first || ctx.reduce) { L.x.x = p.x; L.x.v = 0; placeLamp(); } tag.pos.set(p.x + 1.95, 2.45, 0.1);
       aw.position.set(0, top - 0.25, 0.4); ak.position.set(-w / 2 + (wide ? -0.5 : 0.62), -0.25, -1.0); ak.scale.setScalar(wide ? 0.92 : 0.8); cup.position.set(w / 2 - 1.15, 0.0, -0.75); cup.scale.setScalar(1.25); cup.position.y = -0.04;
       number(S.keys.filter(k => k !== 'p'));
-      tag.set(d.tag); if (!first) { S.pop(['V']); b.userData.talk(); } first = false;
+      tag.set(d.tag); if (!first) { S.pop(['V']); b.userData.yes(); cheer(); } first = false;
       const s = S.sentence(); out.innerHTML = `<span class="de">${s}</span> ${say(s)}${d.en ? ` <span>· ${d.en}</span>` : ''}<br>${d.note || ''}`;
     }
+    const words = () => S.keys.filter(k => k !== 'p'), shown = {};
+    // each block carries a tilt and a squash on top of the engine's position spring
+    const body = k => shown[k] || (shown[k] = { rz: spring(150, 11), sq: spring(300, 13), x: null, up: false });
+    function cheer() { if (!ctx.reduce) words().forEach((k, i) => K.after(0.42 + i * 0.075, () => { const q = S.b(k); if (q) q.st.v.y += 3.1; })); L.glow.kick(9); }
     const sets = cfg.chips.map(c => [c, K.chips(c.label, c.opts, st[c.key], v => { st[c.key] = v; render(); })]); render(); K.onPortrait(render);
+    b.userData.onLand(p => { L.perch.kick(-p * 0.5); thud(p * 0.6, -3); });
+    K.after(1.3, () => { if (!b.userData.busy()) b.userData.hello(); });
+    const eye = new T.Vector3(); let watch = null, held = null, seed = 0;
+    ctx.onFrame((dt, t) => {
+      if (ctx.reduce) return;
+      steam(t);
+      for (let i = 0; i < DN; i++) { const k = (t * (0.03 + (i % 5) * 0.008) + i * 0.37) % 1, a = i * 2.4 + t * 0.12, R2 = (0.25 + 0.55 * (1 - k)) * ((i * 0.618) % 1); dp[i * 3] = Math.cos(a) * R2; dp[i * 3 + 1] = -1.6 + k * 1.3; dp[i * 3 + 2] = Math.sin(a) * R2; } dust.attributes.position.needsUpdate = true;
+      flaps.forEach((f, i) => { f.rotation.x = Math.PI / 2 + Math.sin(t * 1.5 - i * 0.55) * 0.09 + Math.sin(t * 2.7 + i) * 0.03; });
+      const v0 = L.x.v; stepAll(Ls, dt); L.th.kick(-(L.x.v - v0) * 0.16); L.th.x = clamp(L.th.x, -0.3, 0.3); L.th.t = Math.sin(t * 0.8) * 0.012; placeLamp();
+      cup.rotation.z = L.cup.x * 0.05; cup.position.y = -0.04 + Math.abs(L.cup.x) * 0.03; cof.rotation.z = -L.slosh.x * 0.1; ak.position.y = -0.25 + L.perch.x * 0.05;
+      words().forEach(k => {
+        const q = S.b(k), s = q.st, o = body(k), vx = o.x == null ? 0 : (s.p.x - o.x) / Math.max(dt, 0.004); o.x = s.p.x;
+        if (k !== held) { // the counter is solid: a falling block lands on it
+          const over = s.p.y - s.tp.y;
+          if (over > 0.03) o.up = true;
+          else if (o.up && s.v.y < 0) { o.up = false; const hit = -s.v.y; s.p.y = s.tp.y; s.v.y = hit > 1.2 ? hit * 0.22 : 0; if (hit > 0.5) { o.sq.kick(-hit * 1.15); o.rz.kick((seed++ % 2 ? 1 : -1) * hit * 0.25); thud(hit * 0.5, s.p.x); } }
+        }
+        o.rz.t = clamp(-vx * 0.028, -0.2, 0.2); o.sq.t = k === held ? 0.04 : 0;
+        stepAll([o.rz, o.sq], dt);
+        const y = 1 + clamp(o.sq.x, -0.3, 0.3), inv = 1 / Math.sqrt(y); q.group.rotation.z = o.rz.x; q.group.scale.set(s.s * inv, s.s * y, s.s * inv); q.group.position.y = s.p.y - (k === held ? 0 : 0.4 * (1 - y)) + Math.abs(Math.sin(o.rz.x)) * q.width * 0.35;
+      });
+      const w = held || watch; if (w && S.keys.includes(w)) { S.b(w).group.getWorldPosition(eye); b.userData.look(eye); } else b.userData.look(null);
+    });
     // Dropping a block in a new order looks for a chip that gives exactly that sentence order. If there is one, the
     // chip is chosen, as if it had been clicked; if not, the blocks spring back and the note says why.
     const drag = dragRow(ctx, S, {
-      hear() { b.userData.talk(); },
-      slide: number,
+      hear(k) { b.userData.say(S.b(k).word); },
+      hover(k) { watch = k; },
+      grab(k) { held = k; body(k).sq.kick(3); b.userData.grab(); },
+      slide(ks, xs, moved) { number(ks, xs); if (!ctx.reduce) moved.forEach(k => { S.b(k).st.v.y += 2.3; }); },
       drop(order) {
+        const mine = held; held = null; watch = null; if (mine) body(mine).up = true;
         const cur = cfg.build(st);
         const same = order.join() === cur.keys.filter(k => k !== 'p').join();
         if (!same) for (const [c, chips] of sets) for (const o of c.opts) {
@@ -403,13 +534,14 @@
         }
         S.show(cur.tokens, cur.keys, { text: cur.text }); number(S.keys.filter(k => k !== 'p')); // spring back
         const why = !same && cfg.wrong && cfg.wrong(order); if (!why) return;
+        b.userData.no(); L.glow.kick(-5); [0, 1, 2, 3].forEach(i => K.after(0.2 + i * 0.09, () => body(mine).rz.kick(i % 2 ? 3.2 : -3.2))); // the block shakes its head too
         K.announce(why.replace(/<[^>]+>/g, '')); out.innerHTML = out.innerHTML.replace(/<br>[\s\S]*$/, '') + '<br>' + why;
       },
     });
     return { dispose: drag.dispose };
   }
 
-  // Word blocks you can touch: a tap says the word, a sideways drag reorders the row. on.hear(key), on.slide(keys, slot centres), on.drop(keys); keys leave out the punctuation.
+  // Word blocks you can touch: a tap says the word, a sideways drag reorders the row. on.hear(key), on.hover(key or null), on.grab(key), on.slide(keys, slot centres, keys that moved), on.drop(keys); keys leave out the punctuation.
   // The page still scrolls when a finger moves up or down (#stage has touch-action: pan-y, which cancels the drag).
   function dragRow(ctx, S, on) {
     const T = ctx.THREE, el = ctx.renderer.domElement, ray = new T.Raycaster(), ndc = new T.Vector2(), plane = new T.Plane(), hit = new T.Vector3(), GAP = 0.16;
@@ -421,19 +553,19 @@
     const at = e => { aim(e); const o = S.row.root.position; plane.set(new T.Vector3(0, 0, 1), -(o.z + 0.25)); return ray.ray.intersectPlane(plane, hit) ? hit.x - o.x : null; };
     function slide() {
       const all = d.order.concat(S.keys.includes('p') ? ['p'] : []);
-      let x = d.left; const xs = [];
+      let x = d.left; const xs = [], moved = [];
       all.forEach((k, i) => {
         const b = S.b(k); if (i) x += k === 'p' ? 0.04 : GAP;
-        if (k !== d.key) { b.st.tp.x = x + b.width / 2; if (ctx.reduce) b.st.p.x = b.st.tp.x; }
+        if (k !== d.key) { const nx = x + b.width / 2; if (k !== 'p' && Math.abs(nx - b.st.tp.x) > 0.05) moved.push(k); b.st.tp.x = nx; if (ctx.reduce) b.st.p.x = b.st.tp.x; }
         if (k !== 'p') xs.push(S.row.root.position.x + x + b.width / 2);
         x += b.width;
       });
-      on.slide(d.order, xs);
+      on.slide(d.order, xs, moved);
     }
     function move(e) {
-      if (!d) { if (e.pointerType === 'mouse') el.style.cursor = under(e) ? 'grab' : ''; return; }
+      if (!d) { if (e.pointerType === 'mouse') { const k = under(e); el.style.cursor = k ? 'grab' : ''; on.hover(k); } return; }
       if (e.pointerId !== d.id) return;
-      if (!d.on) { if (Math.abs(e.clientX - d.x0) < 7) return; d.on = true; el.style.cursor = 'grabbing'; }
+      if (!d.on) { if (Math.abs(e.clientX - d.x0) < 7) return; d.on = true; el.style.cursor = 'grabbing'; on.grab(d.key); }
       const x = at(e); if (x == null) return;
       const b = S.b(d.key), half = b.width / 2;
       const cx = Math.max(d.left + half, Math.min(d.right - half, x - d.grab));
@@ -458,7 +590,7 @@
       if (!g.on) { if (!cancelled) { const b = S.b(g.key); if (!ctx.reduce) b.st.v.y += 2.4; ctx.say(b.word); on.hear(g.key); } return; }
       on.drop(cancelled ? g.start.split(',') : g.order);
     }
-    const up = e => end(e, false), off = e => end(e, true), L = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: off };
+    const up = e => end(e, false), off = e => end(e, true), L = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: off, pointerleave: () => { if (!d) on.hover(null); } };
     for (const k in L) el.addEventListener(k, L[k]);
     return { dispose() { for (const k in L) el.removeEventListener(k, L[k]); el.style.cursor = ''; } };
   }
