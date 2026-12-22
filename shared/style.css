@@ -457,3 +457,9 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 .agepick .agehint { font-size: 0.75rem; }
 .agepick .agehint a { color: inherit; }
 .pl-age { margin: 0 0 14px; }
+
+#stage .grain{opacity:.35}
+.tag.plate{font:400 1.2rem var(--font-display);letter-spacing:.04em;color:#1a1c22;background:#fff6e0;border:2px solid #1a1c22;border-radius:8px;padding:5px 10px 3px;text-shadow:none;max-width:none;white-space:nowrap;box-shadow:2px 3px 0 #1a1c2255}
+.tag.num{font:400 1.05rem/1 var(--font-display);color:#fff6e0;text-shadow:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#1a1c2299;padding-top:2px}
+.tag.num.on{background:var(--verb);outline:2px solid #fff6e0}
+#stage:has(.tag.num) .frame .lbl{display:none}

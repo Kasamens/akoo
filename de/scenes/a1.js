@@ -278,7 +278,7 @@
       { type: 'pick', q: 'Ich bin müde, aber ich ___ noch.', opts: ['arbeite', 'arbeiten', 'arbeitest'], a: 0, why: '<em>aber</em> takes no position: subject, then verb.' },
     ],
     mount(ctx) {
-      chipScene(ctx, {
+      window.GK.cafeScene(ctx, {
         state: { m: 'aussage' },
         chips: [{ label: 'Satztyp', key: 'm', opts: [{ v: 'aussage', label: 'Aussage' }, { v: 'zeit', label: 'Zeit zuerst' }, { v: 'was', label: 'Was …?' }, { v: 'wann', label: 'Wann …?' }, { v: 'janein', label: 'Ja/Nein-Frage' }] }],
         build({ m }) {

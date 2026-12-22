@@ -281,7 +281,7 @@
       if (o.userData.hull) { o.castShadow = false; return; }
       const m = o.material;
       if (m && m.userData && m.userData.toon && o.visible && o.parent && o.parent.visible) {
-        o.castShadow = true; o.receiveShadow = true;
+        o.castShadow = !o.userData.noCast; o.receiveShadow = !o.userData.noCast;
         if (!o.userData.noGround) { tbox.setFromObject(o); gbox.union(tbox); }
       }
     });
@@ -297,7 +297,7 @@
     if (!ground.cur || snap) ground.cur = Object.assign({}, t);
     const c = ground.cur, k = 1 - Math.exp(-dt * 5);
     for (const n of ['x', 'y', 'z', 'r', 'h']) c[n] += (t[n] - c[n]) * k;
-    ground.root.visible = true;
+    ground.root.visible = !scene.userData.noFloor;
     ground.root.position.set(c.x, c.y, c.z);
     ground.floor.scale.setScalar(c.r);
     ground.shadow.scale.setScalar(c.r);
@@ -343,6 +343,17 @@
   const BH = 0.8, BD = 0.5, PX = 128, WPP = (BH * 0.72) / PX; // world units per canvas pixel
   const live = []; // blocks to repaint when web fonts finish loading
   const FONT = '700 78px Inter, "Helvetica Neue", Arial, sans-serif';
+  function roundBox(w, h, d, r) {
+    const g = new THREE.BoxGeometry(w, h, d, 10, 8, 6), p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3();
+    const snap = (x, half) => { const e = half - r, a = Math.abs(x) / half; return Math.sign(x) * (a > 0.999 ? half : e * Math.min(1, a / 0.8) + (a > 0.8 ? (a - 0.8) / 0.2 * r : 0)); };
+    for (let i = 0; i < p.count; i++) {
+      v.set(snap(p.getX(i), w / 2), snap(p.getY(i), h / 2), snap(p.getZ(i), d / 2));
+      c.set(Math.max(-w / 2 + r, Math.min(w / 2 - r, v.x)), Math.max(-h / 2 + r, Math.min(h / 2 - r, v.y)), Math.max(-d / 2 + r, Math.min(d / 2 - r, v.z)));
+      v.sub(c); if (v.lengthSq() < 1e-9) v.set(n.getX(i), n.getY(i), n.getZ(i)); v.normalize();
+      n.setXYZ(i, v.x, v.y, v.z); p.setXYZ(i, c.x + v.x * r, c.y + v.y * r, c.z + v.z * r);
+    }
+    g.type = 'RoundBox'; return g;
+  }
   function wordBlock(word, role) {
     const group = new THREE.Group(), pivot = new THREE.Group(); group.add(pivot);
     const canvas = document.createElement('canvas'); canvas.height = PX;
@@ -372,13 +383,13 @@
       const roleChanged = r && r !== api.role;
       api.word = w; if (r) api.role = r;
       const fw = paint();
-      const bw = Math.max(0.8, fw + 0.34);
+      const bw = Math.max(0.8, fw + 0.2);
       if (!box || Math.abs(bw - api.width) > 1e-3) {
         api.width = bw;
         if (box) { pivot.remove(box); box.geometry.dispose(); }
         if (face) { pivot.remove(face); face.geometry.dispose(); }
         if (trim) { pivot.remove(trim); trim.geometry.dispose(); }
-        box = solid(new THREE.BoxGeometry(bw, BH, BD), ROLE[api.role] || 'wood');
+        box = solid(roundBox(bw, BH, BD, 0.12), ROLE[api.role] || 'wood');
         trim = solid(new THREE.BoxGeometry(bw + 0.06, 0.12, BD + 0.06), 'brass', { ink: 0.6 });
         trim.position.y = -BH / 2 - 0.02;
         face = new THREE.Mesh(new THREE.PlaneGeometry(fw, BH * 0.72), faceMat);

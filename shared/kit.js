@@ -313,5 +313,80 @@
     K.onPortrait(render);
   }
 
-  window.GK = { kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
+  // ---------- Week 3 look study: the sentence sits on a cafe counter ----------
+  function skyline(dark) {
+    const c = document.createElement('canvas'); c.width = 1400; c.height = 1000; const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, 760); (dark ? ['#14243a', '#3b4a6b', '#b9705c'] : ['#7fb7c4', '#cfe0cf', '#ffd9a0']).forEach((k, i) => sky.addColorStop(i / 2, k));
+    g.fillStyle = sky; g.fillRect(0, 0, 1400, 1000);
+    for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(255,246,220,${Math.random() * (dark ? 0.03 : 0.1)})`; g.beginPath(); g.ellipse(Math.random() * 1400, Math.random() * 700, 60 + Math.random() * 150, 3 + Math.random() * 8, -0.04, 0, 7); g.fill(); }
+    g.fillStyle = dark ? '#f7dfae' : '#fff3cf'; g.globalAlpha = 0.35; g.beginPath(); g.arc(840, 470, 135, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(840, 470, 92, 0, 7); g.fill();
+    const row = (col, base, hs, w) => { g.fillStyle = col; hs.forEach((h, i) => { const x = i * w - 10; g.fillRect(x, base - h, w + 1, 1000); if (i % 3 === 1) { g.beginPath(); g.moveTo(x, base - h); g.lineTo(x + w / 2, base - h - 34); g.lineTo(x + w, base - h); g.fill(); } }); };
+    const far = dark ? '#5a5f7e' : '#b9c3b0', near = dark ? '#33405c' : '#7f9c98';
+    row(far, 660, [90, 130, 70, 110, 150, 80, 120, 100, 60, 140, 95, 125, 75, 110, 85], 100);
+    g.fillStyle = far; g.fillRect(585, 385, 10, 270); g.beginPath(); g.arc(590, 435, 27, 0, 7); g.fill(); g.fillRect(588, 335, 4, 70); g.beginPath(); g.moveTo(572, 660); g.lineTo(585, 450); g.lineTo(595, 450); g.lineTo(608, 660); g.fill();
+    row(near, 760, [90, 60, 120, 75, 100, 140, 70, 110, 65, 125, 85], 135);
+    for (let i = 0; i < 70; i++) { g.fillStyle = dark ? 'rgba(255,200,110,.85)' : 'rgba(255,240,200,.55)'; g.fillRect(12 + Math.random() * 1380, 690 + Math.random() * 110, 9, 13); }
+    const t = new window.THREE.CanvasTexture(c); return t;
+  }
+  function bird(ctx, K) {
+    const T = K.T, g = new T.Group(), head = new T.Group(), W = [];
+    const grey = '#8d99a8', pale = '#dfe3e2';
+    const b = K.sph(0.55, grey); b.scale.set(0.86, 1.2, 0.82); g.add(b);
+    const be = K.sph(0.44, pale, { ink: false }); be.scale.set(0.8, 1.02, 0.6); be.position.set(0, -0.06, 0.24); g.add(be);
+    head.position.set(0, 0.8, 0.06); g.add(head); head.add(K.sph(0.4, grey));
+    [1, -1].forEach(s => {
+      const f = K.sph(0.19, '#fffaf0', { ink: false }); f.scale.set(0.8, 1, 0.6); f.position.set(0.19 * s, 0.05, 0.25); head.add(f);
+      const y = K.sph(0.085, '#f2c14b', { ink: 0.5 }); y.position.set(0.23 * s, 0.09, 0.33); head.add(y);
+      const p = K.sph(0.05, 'ink', { ink: false }); p.position.set(0.24 * s, 0.09, 0.39); head.add(p);
+      const w = new T.Group(), m = K.sph(0.42, '#66748a'); m.scale.set(0.34, 1.05, 0.72); m.position.y = -0.35; w.add(m); w.position.set(0.44 * s, 0.28, -0.04); w.rotation.z = 0.12 * s; g.add(w); W.push(w);
+      const c = K.sph(0.09, 'ink', { ink: false }); c.position.set(0.15 * s, -0.66, 0.2); g.add(c);
+    });
+    const k = ctx.solid(new T.ConeGeometry(0.15, 0.4, 16), '#262b33', { ink: 0.5 }); k.rotation.x = Math.PI / 2 + 0.8; k.position.set(0, -0.08, 0.44); head.add(k);
+    const t = K.box(0.36, 0.9, 0.12, '#d23b2e'); t.position.set(0, -1, -0.3); t.rotation.x = -0.25; g.add(t);
+    let talk = 0; g.userData.talk = () => { talk = 0.9; };
+    ctx.onFrame((dt, q) => { talk = Math.max(0, talk - dt); if (ctx.reduce) return; head.rotation.x = talk ? Math.sin(talk * 22) * 0.26 : Math.sin(q * 0.9) * 0.05; head.rotation.y = talk ? 0 : Math.sin(q * 0.55) * 0.3; W.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (0.12 + (talk ? Math.max(0, Math.sin(talk * 24)) * 0.5 : 0)); }); });
+    return g;
+  }
+  function cafeScene(ctx, cfg) {
+    const K = kit(ctx), T = K.T, far = o => { o.traverse(m => { m.userData.noGround = true; }); return o; };
+    const lit = o => o.traverse(m => { m.userData.noCast = true; }); ctx.scene.userData.noFloor = true;
+    const isDark = () => ctx.colors.bg.getHSL({}).l < 0.3;
+    const view = new T.Mesh(new T.PlaneGeometry(29, 20), new T.MeshBasicMaterial({ map: skyline(isDark()) })); view.position.set(1, 2.2, -11); ctx.scene.add(view);
+    ctx.onTheme(() => { view.material.map.dispose(); view.material.map = skyline(isDark()); });
+    // counter: runs off both edges, so there is no floating tray
+    far(K.at(K.box(40, 0.34, 3.1, '#a9693f'), 0, -0.64, -0.35)); far(K.at(K.box(40, 0.1, 3.16, 'brass', { ink: 0.6 }), 0, -0.86, -0.35)); far(K.at(K.box(40, 4, 2.7, '#2c6e6a'), 0, -2.9, -0.35));
+    for (let i = -12; i <= 12; i++) far(K.at(K.box(0.07, 4, 0.05, '#1d4f4d', { ink: false }), i * 1.05, -2.9, 1.01));
+    // striped awning
+    const aw = new T.Group(); for (let i = -13; i <= 13; i++) { const col = i % 2 ? '#fbf0d8' : '#cf3f55'; const a = K.box(0.9, 0.12, 1.7, col, { ink: 0.5 }); a.rotation.x = 0.5; a.position.set(i * 0.9, 0.3, -0.7); aw.add(a); const s = K.cyl(0.45, 0.45, 0.1, col, 22, { ink: 0.5 }); s.rotation.x = Math.PI / 2; s.position.set(i * 0.9, -0.14, 0.06); aw.add(s); }
+    far(aw); lit(aw); ctx.scene.add(aw);
+    const S = stageRow(ctx, K, { pos: K.V(0, 0, 0.35) });
+    // lamp over position 2
+    const lamp = new T.Group(); lamp.add(K.cyl(0.02, 0.02, 3, 'ink', 6, { ink: false })); lamp.children[0].position.y = 1.7;
+    const shade = K.cyl(0.13, 0.46, 0.4, '#e0a63a', 24); lamp.add(shade); const bulb = K.sph(0.15, '#fff2c4', { ink: false }); K.emit(bulb, 1); bulb.position.y = -0.2; lamp.add(bulb);
+    const beam = new T.Mesh(new T.CylinderGeometry(0.42, 1.0, 1.5, 32, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying float y;void main(){gl_FragColor=vec4(1.,.9,.6,y*.3);}' })); beam.position.y = -0.95; lamp.add(beam);
+    far(lamp); lit(lamp); ctx.scene.add(lamp);
+    // Akoo on a stand, and tomorrow's coffee
+    const ak = new T.Group(), b = bird(ctx, K); b.position.y = 1.62; b.rotation.y = 0.55; ak.add(b);
+    const bar = K.cyl(0.07, 0.07, 1.3, 'wood', 12); bar.rotation.z = Math.PI / 2; bar.position.set(0, 0.88, 0.14); ak.add(bar); const post = K.cyl(0.07, 0.09, 1.3, 'wood', 12); post.position.y = 0.2; ak.add(post); far(ak); lit(ak); ak.scale.setScalar(0.92); ctx.scene.add(ak);
+    const cup = new T.Group(); cup.add(K.cyl(0.42, 0.29, 0.52, '#fbf4e4', 28)); const cof = K.cyl(0.37, 0.37, 0.03, '#4a2a1b', 28, { ink: false }); cof.position.y = 0.26; cup.add(cof); const sau = K.cyl(0.66, 0.5, 0.09, '#cf3f55', 32); sau.position.y = -0.29; cup.add(sau);
+    const han = ctx.solid(new T.TorusGeometry(0.17, 0.055, 10, 22), '#fbf4e4', { ink: 0.7 }); han.position.set(0.44, 0.02, 0); cup.add(han);
+    const puffs = [0, 1, 2].map(i => { const p = new T.Mesh(new T.SphereGeometry(0.12, 14, 10), new T.MeshBasicMaterial({ color: '#fffaf0', transparent: true, opacity: 0.4, depthWrite: false })); cup.add(p); return p; });
+    ctx.onFrame((dt, t) => puffs.forEach((p, i) => { const k = ((ctx.reduce ? 0.3 : t * 0.3) + i / 3) % 1; p.position.set(Math.sin(k * 5 + i) * 0.1, 0.42 + k * 0.95, 0); p.scale.setScalar(0.6 + k * 1.3); p.material.opacity = 0.5 * (1 - k); }));
+    far(cup); ctx.scene.add(cup);
+    const tag = K.tag('', K.V(0, 1.4, 0), 'plate'), nums = [1, 2, 3, 4, 5].map(n => K.tag(String(n), K.V(0, 0, 0), 'num'));
+    const st = Object.assign({}, cfg.state), out = K.readout(); let first = true;
+    function render() {
+      const d = cfg.build(st), size = S.show(d.tokens, d.keys, { snap: first, text: d.text }), w = size.w + 0.7, wide = ctx.host.clientWidth / ctx.host.clientHeight > 1.35;
+      ctx.fit(w, wide ? 6.2 : w * 0.9, K.V(0, wide ? 1.35 : 1.42, 0), K.V(0, 0.2, 1));
+      const vis = wide ? 6.2 : w / (ctx.host.clientWidth / ctx.host.clientHeight), top = (wide ? 1.35 : 1.42) + vis / 2;
+      const p = S.at('V'); lamp.position.set(p.x, 2.35, 0.1); tag.pos.set(p.x + 1.95, 2.45, 0.1);
+      aw.position.set(0, top - 0.25, 0.4); ak.position.set(-w / 2 + (wide ? -0.5 : 0.62), -0.25, -1.0); ak.scale.setScalar(wide ? 0.92 : 0.8); cup.position.set(w / 2 - 1.15, 0.0, -0.75); cup.scale.setScalar(1.25); cup.position.y = -0.04;
+      let n = 0; const ks = S.keys.filter(k => k !== 'p'); nums.forEach((t, i) => { const k = ks[i]; t.show(!!k); if (k) { const q = S.at(k); t.pos.set(q.x, -0.86, 1.2); t.el.classList.toggle('on', k === 'V'); } });
+      tag.set(d.tag); if (!first) { S.pop(['V']); b.userData.talk(); } first = false;
+      const s = S.sentence(); out.innerHTML = `<span class="de">${s}</span> ${say(s)}${d.en ? ` <span>· ${d.en}</span>` : ''}<br>${d.note || ''}`;
+    }
+    cfg.chips.forEach(c => K.chips(c.label, c.opts, st[c.key], v => { st[c.key] = v; render(); })); render(); K.onPortrait(render);
+  }
+
+  window.GK = { cafeScene, kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
 })();
