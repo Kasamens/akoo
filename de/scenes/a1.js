@@ -212,6 +212,7 @@
   const SB = {
     aussage: { keys: ['S', 'V', 'T', 'O', 'p'], p: '.', tag: 'Position 2 = Verb', en: 'He’s drinking coffee tomorrow.', note: 'A normal statement: the conjugated verb is the second element.' },
     zeit: { keys: ['T', 'V', 'S', 'O', 'p'], p: '.', tag: 'Position 2 = Verb', en: 'Tomorrow he’s drinking coffee.', note: 'Put the time first and the verb <b>stays in position 2</b>. The subject moves behind it.' },
+    objekt: { keys: ['O', 'V', 'S', 'T', 'p'], p: '.', tag: 'Position 2 = Verb', en: 'Coffee is what he’s drinking tomorrow.', note: 'Put the object first to stress it. The verb still <b>stays in position 2</b>.' },
     was: { keys: ['W', 'V', 'S', 'T', 'p'], w: 'was', p: '?', tag: 'W-Frage: Verb an Position 2', en: 'What is he drinking tomorrow?', note: 'A W-question word takes position 1; the verb still comes second.' },
     wann: { keys: ['W', 'V', 'S', 'O', 'p'], w: 'wann', p: '?', tag: 'W-Frage: Verb an Position 2', en: 'When is he drinking coffee?', note: 'Same rule with wann (when): W-word, verb, subject.' },
     janein: { keys: ['V', 'S', 'T', 'O', 'p'], p: '?', tag: 'Ja/Nein-Frage: Verb an Position 1', en: 'Is he drinking coffee tomorrow?', note: 'For a yes/no question the verb jumps to <b>position 1</b>.' },
@@ -225,7 +226,7 @@
     ],
     title: 'Verb an Position 2',
     tagline: 'In a German statement the conjugated verb is always the second element, whatever comes first.',
-    prompt: 'Switch the sentence type and watch the magenta verb: it holds position 2, except in yes/no questions.',
+    prompt: 'Tap a word to hear it. Drag the words into a new order, or switch the sentence type, and watch the magenta verb: it holds position 2, except in yes/no questions.',
     body: `
 <section>
   <p class="rule">One thing first, then the verb. Always.</p>
@@ -278,9 +279,18 @@
       { type: 'pick', q: 'Ich bin müde, aber ich ___ noch.', opts: ['arbeite', 'arbeiten', 'arbeitest'], a: 0, why: '<em>aber</em> takes no position: subject, then verb.' },
     ],
     mount(ctx) {
-      window.GK.cafeScene(ctx, {
+      return window.GK.cafeScene(ctx, {
         state: { m: 'aussage' },
-        chips: [{ label: 'Satztyp', key: 'm', opts: [{ v: 'aussage', label: 'Aussage' }, { v: 'zeit', label: 'Zeit zuerst' }, { v: 'was', label: 'Was …?' }, { v: 'wann', label: 'Wann …?' }, { v: 'janein', label: 'Ja/Nein-Frage' }] }],
+        // why a dragged order springs back
+        wrong(o) {
+          const v = o.indexOf('V'), s = o.indexOf('S');
+          if (o.includes('W') && o[0] !== 'W') return 'Not this order: the question word goes <b>first</b>.';
+          if (v > 1 && s < v && o[0] !== 'S') return 'Not this order: the verb has to be in <b>position 2</b>. First drag <b>er</b> behind the verb, then try again.';
+          if (v > 1 || (v === 0 && o.includes('W'))) return 'Not this order: the verb has to be in <b>position 2</b>.';
+          if (Math.abs(v - s) !== 1) return 'Not this order: the subject <b>er</b> stands right next to the verb.';
+          return 'Not this order: here the time (<b>morgen</b>) comes before the object (<b>Kaffee</b>).';
+        },
+        chips: [{ label: 'Satztyp', key: 'm', opts: [{ v: 'aussage', label: 'Aussage' }, { v: 'zeit', label: 'Zeit zuerst' }, { v: 'objekt', label: 'Objekt zuerst' }, { v: 'was', label: 'Was …?' }, { v: 'wann', label: 'Wann …?' }, { v: 'janein', label: 'Ja/Nein-Frage' }] }],
         build({ m }) {
           const D = SB[m];
           return {

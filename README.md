@@ -1,6 +1,6 @@
 # Akoo
 
-**Learn German or French from A1 to B1, one grammar rule a week.**
+**Learn German or French from A1 to B1, or Spanish from A1 to A2, one grammar rule a week.**
 Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 
 *Akoo* means parrot in Twi. If a parrot can learn to talk, so can you. Each lesson takes one grammar rule and turns it into a small painted 3D world you can interact with, plus spoken examples, a short explainer and a five-question quiz.
@@ -9,6 +9,7 @@ Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 
 - **German course** (`/de`): 25 weekly lessons across A1, A2 and B1, plus a "Learn like a parrot" introduction.
 - **French course** (`/fr`): 24 weekly lessons from A1 to B1.
+- **Spanish course** (`/es`): 16 weekly lessons across A1 and A2, plus the same introduction.
 - **Interactive scenes:** each rule is an interactive scene, e.g. word blocks that swap places to show verb-second word order.
 - **Audio:** example sentences are read aloud with the browser's speech synthesis.
 - **Hören podcast:** short A1 episodes (two speakers, with a translation toggle) that follow one character's story.
@@ -25,10 +26,10 @@ Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 
 ```
 index.html          language picker
-de/ fr/             course pages, scenes/ (one file per lesson), de/podcast/ (episodes + transcripts)
+de/ fr/ es/         course pages, scenes/ (one file per lesson), de/podcast/ (episodes + transcripts)
 shared/             engine (app.js), UI kit, quiz, progress, podcast player, analytics, styles
 privacy/ thanks/    privacy notice and thanks page
-de/l/ fr/l/         generated: one static page per lesson (for search engines), see below
+de/l/ fr/l/ es/l/   generated: one static page per lesson (for search engines), see below
 sw.js               service worker (offline); manifest.webmanifest + icons/ (installable app)
 tools/feedback/     Apps Script backend for the feedback form
 tools/pages/        generator for the lesson pages, sitemap.xml, robots.txt and the offline file list
@@ -52,7 +53,7 @@ Run this from the repo root whenever a lesson, script or style changes, or a cou
 node tools/pages/build.mjs
 ```
 
-It rewrites `de/l/`, `fr/l/`, `sitemap.xml`, `robots.txt` and the precache list and cache version inside `sw.js`. Each lesson page's `<head>` is copied from its course's `index.html` at build time, so never edit the generated pages by hand. It needs Node 18 or later and nothing else.
+It rewrites `de/l/`, `fr/l/`, `es/l/`, `sitemap.xml`, `robots.txt` and the precache list and cache version inside `sw.js`. Each lesson page's `<head>` is copied from its course's `index.html` at build time, so never edit the generated pages by hand. It needs Node 18 or later and nothing else.
 
 Note: search engines only read `robots.txt` at the domain root (`kasamens.github.io/robots.txt`), so the copy here is informational. Submit `https://kasamens.github.io/akoo/sitemap.xml` in Google Search Console instead.
 

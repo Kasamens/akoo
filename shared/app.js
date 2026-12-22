@@ -886,9 +886,19 @@
   new MutationObserver(themeChanged).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   // loop
-  let last = performance.now(), t = 0;
+  // The loop stops while neither the stage nor its controls are on screen, and draws only while the stage is.
+  // (With just the controls in view, timers and readouts still need to run.)
+  let last = performance.now(), t = 0, raf = 0;
+  const seen = { stage: true, controls: true };
+  const wake = () => { if (!raf && (seen.stage || seen.controls)) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { es.forEach(e => { seen[e.target.id] = e.isIntersecting; }); wake(); }, { rootMargin: '120px 0px' });
+    io.observe(host); io.observe(controls);
+  }
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+    raf = 0;
+    if (!seen.stage && !seen.controls) return; // wake() starts it again
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now; t += dt;
     for (const f of frameFns) { try { f(dt, t); } catch (e) { console.error(e); frameFns = frameFns.filter(x => x !== f); } }
     for (let i = anims.length - 1; i >= 0; i--) {
       const a = anims[i]; a.t += dt; const k = Math.min(1, a.t / a.d);
@@ -902,14 +912,14 @@
       camera.lookAt(fitBox.target);
     }
     tickGround(dt, false);
-    renderer.render(scene, camera);
-    requestAnimationFrame(frame);
+    if (seen.stage) renderer.render(scene, camera);
+    raf = requestAnimationFrame(frame);
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     addLights(scene);
     buildNav();
     route(false);
-    requestAnimationFrame(frame);
+    wake();
   });
 })();

@@ -5,6 +5,7 @@
   --bg: #11151b; --surface: #1b2128; --fg: #f1e8d6; --muted: #a9a08f; --line: #343d47;
   --accent: #ec4f8c;   /* hot accent: a rule firing */
   --warm: #f3aa4a;     /* lamp-amber light */
+  --tag: #f3aa4a; --tag-em: #f58ab2;   /* stage labels: at least 4.5:1 on --bg */
   --bad: #e8643f; --good: #63c3a2;
   --c1: #3c9b96; --c2: #6c8fc2; --c3: #c98b4e; --c4: #9aa77a; --neutral: #5a6270;
   --ink: #0b0e13; --shade: #3a3c72; --brass: #c9a24c; --copper: #b8693d; --wood: #6e4a33; --paper: #efe3c8;
@@ -19,7 +20,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --bg: #ece3d0; --surface: #f7f0e1; --fg: #1c2127; --muted: #5d584d; --line: #d6c9ae;
-    --accent: #c42f6b; --warm: #c57a12; --bad: #b8432a; --good: #23866a;
+    --accent: #c42f6b; --warm: #c57a12; --bad: #b8432a; --good: #23866a; --tag: #824506; --tag-em: #9c2455;
     --c1: #23807b; --c2: #4b6fa6; --c3: #a8672c; --c4: #6b7a49; --neutral: #9c968a;
     --ink: #1a1c22; --shade: #5c6299; --brass: #b38a35; --copper: #a85c30; --wood: #7a5236; --paper: #fbf4e4;
     --subj: #4e6fa3; --verb: #bb346c; --verb2: #d88c27; --obj: #23807b; --conn: #a85c30;
@@ -29,7 +30,7 @@
 }
 :root[data-theme="light"] {
   --bg: #ece3d0; --surface: #f7f0e1; --fg: #1c2127; --muted: #5d584d; --line: #d6c9ae;
-  --accent: #c42f6b; --warm: #c57a12; --bad: #b8432a; --good: #23866a;
+  --accent: #c42f6b; --warm: #c57a12; --bad: #b8432a; --good: #23866a; --tag: #824506; --tag-em: #9c2455;
   --c1: #23807b; --c2: #4b6fa6; --c3: #a8672c; --c4: #6b7a49; --neutral: #9c968a;
   --ink: #1a1c22; --shade: #5c6299; --brass: #b38a35; --copper: #a85c30; --wood: #7a5236; --paper: #fbf4e4;
   --subj: #4e6fa3; --verb: #bb346c; --verb2: #d88c27; --obj: #23807b; --conn: #a85c30;
@@ -157,7 +158,8 @@ main { display: grid; gap: 28px; min-width: 0; }
 .readout .de { color: var(--fg); font-weight: 600; }
 .tag { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; font: 500 0.75rem/1.25 var(--font-body); color: var(--fg); text-align: center; max-width: 160px; white-space: normal; text-shadow: 0 1px 0 var(--bg), 0 0 6px var(--bg); }
 .tag b { display: block; font: 400 1.1rem var(--font-display); letter-spacing: .04em; }
-.tag.q { font: 400 1.25rem var(--font-display); color: var(--warm); letter-spacing: .05em; max-width: none; white-space: nowrap; }
+.tag.q { font: 400 1.25rem var(--font-display); color: var(--tag); letter-spacing: .05em; max-width: none; white-space: nowrap; padding: 3px 8px 1px; border-radius: 7px; background: color-mix(in srgb, var(--bg) 84%, transparent); }
+.tag.q:empty { display: none; }
 
 /* role colours in text */
 .r-subj { color: var(--subj); } .r-verb { color: var(--verb); } .r-verb2 { color: var(--verb2); } .r-obj { color: var(--obj); } .r-conn { color: var(--conn); } .r-neg { color: var(--c4); }
@@ -391,13 +393,13 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 }
 
 /* ---------- stage look pass: leader lines, painted frame ---------- */
-.tag.q em { font-style: normal; color: var(--verb); text-shadow: 0 1px 0 var(--bg), 0 0 8px var(--bg); }
+.tag.q em { font-style: normal; color: var(--tag-em); text-shadow: 0 1px 0 var(--bg), 0 0 8px var(--bg); }
 .tag.lead::after { content: ""; position: absolute; left: 50%; top: calc(100% + 2px); width: 2px; height: var(--lead, 0px); background: currentColor; border-radius: 2px; opacity: .75; transform: translateX(-50%) rotate(2deg); transform-origin: top; }
 .tag.lead::before { content: ""; position: absolute; left: 50%; top: calc(100% + 2px + var(--lead, 0px)); width: 7px; height: 7px; margin: -3px 0 0 -3px; border-radius: 50%; background: currentColor; opacity: .85; }
 #stage .frame { position: absolute; inset: 10px; pointer-events: none; z-index: 2; --fc: color-mix(in srgb, var(--fg) 42%, transparent); }
 #stage .frame .lbl, #stage .frame .ctr { position: absolute; bottom: 8px; font: 500 0.66rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: var(--surface) var(--grain); border: 1px solid var(--line); border-radius: 4px; padding: 5px 8px 4px; box-shadow: 0 3px 8px -5px rgba(0,0,0,.6); opacity: .88; }
 #stage .frame .lbl { left: 14px; transform: rotate(-1.2deg); max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#stage .frame .ctr { right: 14px; transform: rotate(1.5deg); color: var(--warm); }
+#stage .frame .ctr { right: 14px; transform: rotate(1.5deg); color: var(--tag); }
 #stage .frame .ctr:empty { display: none; }
 #stage .frame .ctr.bump { animation: tally .35s steps(4) both; }
 @keyframes tally { 0% { transform: rotate(1.5deg) scale(1.25); } 100% { transform: rotate(1.5deg) scale(1); } }

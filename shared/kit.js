@@ -375,17 +375,92 @@
     far(cup); ctx.scene.add(cup);
     const tag = K.tag('', K.V(0, 1.4, 0), 'plate'), nums = [1, 2, 3, 4, 5].map(n => K.tag(String(n), K.V(0, 0, 0), 'num'));
     const st = Object.assign({}, cfg.state), out = K.readout(); let first = true;
+    // position numbers under the words; the verb's is lit. xs: slot centres while a block is being dragged
+    const number = (ks, xs) => nums.forEach((t, i) => { const k = ks[i]; t.show(!!k); if (k) { t.pos.set(xs ? xs[i] : S.at(k).x, -0.86, 1.2); t.el.classList.toggle('on', k === 'V'); } });
     function render() {
       const d = cfg.build(st), size = S.show(d.tokens, d.keys, { snap: first, text: d.text }), w = size.w + 0.7, wide = ctx.host.clientWidth / ctx.host.clientHeight > 1.35;
       ctx.fit(w, wide ? 6.2 : w * 0.9, K.V(0, wide ? 1.35 : 1.42, 0), K.V(0, 0.2, 1));
       const vis = wide ? 6.2 : w / (ctx.host.clientWidth / ctx.host.clientHeight), top = (wide ? 1.35 : 1.42) + vis / 2;
       const p = S.at('V'); lamp.position.set(p.x, 2.35, 0.1); tag.pos.set(p.x + 1.95, 2.45, 0.1);
       aw.position.set(0, top - 0.25, 0.4); ak.position.set(-w / 2 + (wide ? -0.5 : 0.62), -0.25, -1.0); ak.scale.setScalar(wide ? 0.92 : 0.8); cup.position.set(w / 2 - 1.15, 0.0, -0.75); cup.scale.setScalar(1.25); cup.position.y = -0.04;
-      let n = 0; const ks = S.keys.filter(k => k !== 'p'); nums.forEach((t, i) => { const k = ks[i]; t.show(!!k); if (k) { const q = S.at(k); t.pos.set(q.x, -0.86, 1.2); t.el.classList.toggle('on', k === 'V'); } });
+      number(S.keys.filter(k => k !== 'p'));
       tag.set(d.tag); if (!first) { S.pop(['V']); b.userData.talk(); } first = false;
       const s = S.sentence(); out.innerHTML = `<span class="de">${s}</span> ${say(s)}${d.en ? ` <span>· ${d.en}</span>` : ''}<br>${d.note || ''}`;
     }
-    cfg.chips.forEach(c => K.chips(c.label, c.opts, st[c.key], v => { st[c.key] = v; render(); })); render(); K.onPortrait(render);
+    const sets = cfg.chips.map(c => [c, K.chips(c.label, c.opts, st[c.key], v => { st[c.key] = v; render(); })]); render(); K.onPortrait(render);
+    // Dropping a block in a new order looks for a chip that gives exactly that sentence order. If there is one, the
+    // chip is chosen, as if it had been clicked; if not, the blocks spring back and the note says why.
+    const drag = dragRow(ctx, S, {
+      hear() { b.userData.talk(); },
+      slide: number,
+      drop(order) {
+        const cur = cfg.build(st);
+        const same = order.join() === cur.keys.filter(k => k !== 'p').join();
+        if (!same) for (const [c, chips] of sets) for (const o of c.opts) {
+          const d = cfg.build(Object.assign({}, st, { [c.key]: o.v })), ks = d.keys.filter(k => k !== 'p');
+          if (ks.join() !== order.join() || ks.some(k => ((d.text || {})[k]) !== ((cur.text || {})[k]))) continue;
+          st[c.key] = o.v; chips.set(o.v); render(); return;
+        }
+        S.show(cur.tokens, cur.keys, { text: cur.text }); number(S.keys.filter(k => k !== 'p')); // spring back
+        const why = !same && cfg.wrong && cfg.wrong(order); if (!why) return;
+        K.announce(why.replace(/<[^>]+>/g, '')); out.innerHTML = out.innerHTML.replace(/<br>[\s\S]*$/, '') + '<br>' + why;
+      },
+    });
+    return { dispose: drag.dispose };
+  }
+
+  // Word blocks you can touch: a tap says the word, a sideways drag reorders the row. on.hear(key), on.slide(keys, slot centres), on.drop(keys); keys leave out the punctuation.
+  // The page still scrolls when a finger moves up or down (#stage has touch-action: pan-y, which cancels the drag).
+  function dragRow(ctx, S, on) {
+    const T = ctx.THREE, el = ctx.renderer.domElement, ray = new T.Raycaster(), ndc = new T.Vector2(), plane = new T.Plane(), hit = new T.Vector3(), GAP = 0.16;
+    let d = null;
+    const words = () => S.keys.filter(k => k !== 'p');
+    const aim = e => { const r = el.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(ndc, ctx.camera); };
+    const under = e => { aim(e); let best = null, bd = 1e9; words().forEach(k => { const h = ray.intersectObject(S.b(k).mesh, false)[0]; if (h && h.distance < bd) { bd = h.distance; best = k; } }); return best; };
+    // where the pointer is on the row's front face, in the row's own coordinates
+    const at = e => { aim(e); const o = S.row.root.position; plane.set(new T.Vector3(0, 0, 1), -(o.z + 0.25)); return ray.ray.intersectPlane(plane, hit) ? hit.x - o.x : null; };
+    function slide() {
+      const all = d.order.concat(S.keys.includes('p') ? ['p'] : []);
+      let x = d.left; const xs = [];
+      all.forEach((k, i) => {
+        const b = S.b(k); if (i) x += k === 'p' ? 0.04 : GAP;
+        if (k !== d.key) { b.st.tp.x = x + b.width / 2; if (ctx.reduce) b.st.p.x = b.st.tp.x; }
+        if (k !== 'p') xs.push(S.row.root.position.x + x + b.width / 2);
+        x += b.width;
+      });
+      on.slide(d.order, xs);
+    }
+    function move(e) {
+      if (!d) { if (e.pointerType === 'mouse') el.style.cursor = under(e) ? 'grab' : ''; return; }
+      if (e.pointerId !== d.id) return;
+      if (!d.on) { if (Math.abs(e.clientX - d.x0) < 7) return; d.on = true; el.style.cursor = 'grabbing'; }
+      const x = at(e); if (x == null) return;
+      const b = S.b(d.key), half = b.width / 2;
+      const cx = Math.max(d.left + half, Math.min(d.right - half, x - d.grab));
+      b.st.tp.set(cx, d.y + 0.18, 0.55); b.st.p.x = cx; b.st.v.x = 0; if (ctx.reduce) b.st.p.copy(b.st.tp);
+      // a neighbour steps aside once the block's leading edge has passed its middle
+      const was = d.order.indexOf(d.key), rest = d.order.filter(k => k !== d.key);
+      const i = rest.filter((k, n) => S.b(k).st.tp.x < (n >= was ? cx + half : cx - half)).length;
+      const next = rest.slice(0, i).concat(d.key, rest.slice(i));
+      if (next.join() !== d.order.join()) { d.order = next; slide(); }
+    }
+    function down(e) {
+      if (d || e.button) return;
+      const k = under(e); if (!k) return;
+      const b = S.b(k), ws = words(), f = S.b(ws[0]), x = at(e);
+      const left = f.st.tp.x - f.width / 2, right = left + ws.reduce((s, w) => s + S.b(w).width, 0) + GAP * (ws.length - 1);
+      d = { id: e.pointerId, key: k, x0: e.clientX, grab: x == null ? 0 : x - b.st.tp.x, y: b.st.tp.y, left, right, order: ws, start: ws.join(), on: false };
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+    }
+    function end(e, cancelled) {
+      if (!d || e.pointerId !== d.id) return;
+      const g = d; d = null; el.style.cursor = '';
+      if (!g.on) { if (!cancelled) { const b = S.b(g.key); if (!ctx.reduce) b.st.v.y += 2.4; ctx.say(b.word); on.hear(g.key); } return; }
+      on.drop(cancelled ? g.start.split(',') : g.order);
+    }
+    const up = e => end(e, false), off = e => end(e, true), L = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: off };
+    for (const k in L) el.addEventListener(k, L[k]);
+    return { dispose() { for (const k in L) el.removeEventListener(k, L[k]); el.style.cursor = ''; } };
   }
 
   window.GK = { cafeScene, kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
