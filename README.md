@@ -57,6 +57,14 @@ It rewrites `de/l/`, `fr/l/`, `es/l/`, `sitemap.xml`, `robots.txt` and the preca
 
 Note: search engines only read `robots.txt` at the domain root (`kasamens.github.io/robots.txt`), so the copy here is informational. Submit `https://kasamens.github.io/akoo/sitemap.xml` in Google Search Console instead.
 
+## Akoo's 3D model (Week 3)
+
+Week 3 uses a film-style look: `shared/film.js` holds its materials, light and café props, and loads the sculpted Akoo from `shared/film/akoo.bin`. The sculpt itself is code, in `tools/film/sculpt.js`. After changing it, bake it again (uses the smoke test's Playwright and your Chrome), then re-run the page build:
+
+```bash
+node tools/film/bake.mjs
+```
+
 ## Offline and install
 
 Akoo is installable (`manifest.webmanifest`) and works offline through `sw.js`:

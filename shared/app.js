@@ -488,6 +488,7 @@
       if (m && m.uniforms) { m.uniforms.uEmit.value = 0.6; anims.push({ t: 0, d: 0.5, f: (k) => { m.uniforms.uEmit.value = 0.6 * (1 - k); } }); }
       return;
     }
+    if (o.quiet) return; // the scene does its own reaction; only the tally counts
     const s0 = obj.scale.clone();
     anims.push({ t: 0, d: 0.42, f: k => {
       const q = SMOOTH ? k : Math.floor(k * 10) / 10;

@@ -465,3 +465,7 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 .tag.num{font:400 1.05rem/1 var(--font-display);color:#fff6e0;text-shadow:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:#1a1c2299;padding-top:2px}
 .tag.num.on{background:var(--verb);outline:2px solid #fff6e0}
 #stage:has(.tag.num) .frame .lbl{display:none}
+#stage.film .grain{opacity:.1}
+#stage.film .tag.plate{border:1px solid #b98a3c;border-radius:10px;background:linear-gradient(#fffaf0,#f3e3c4);color:#2b1c12;padding:7px 14px 5px;box-shadow:0 1px 0 #fff inset,0 8px 18px -6px rgba(30,14,4,.55)}
+#stage.film .tag.num{background:rgba(28,16,10,.62)}
+#stage.film .tag.num.on{background:var(--verb);outline:2px solid #ffe9bd}

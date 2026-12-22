@@ -313,21 +313,7 @@
     K.onPortrait(render);
   }
 
-  // ---------- Week 3 look study: the sentence sits on a cafe counter ----------
-  function skyline(dark) {
-    const c = document.createElement('canvas'); c.width = 1400; c.height = 1000; const g = c.getContext('2d');
-    const sky = g.createLinearGradient(0, 0, 0, 760); (dark ? ['#14243a', '#3b4a6b', '#b9705c'] : ['#7fb7c4', '#cfe0cf', '#ffd9a0']).forEach((k, i) => sky.addColorStop(i / 2, k));
-    g.fillStyle = sky; g.fillRect(0, 0, 1400, 1000);
-    for (let i = 0; i < 240; i++) { g.fillStyle = `rgba(255,246,220,${Math.random() * (dark ? 0.03 : 0.1)})`; g.beginPath(); g.ellipse(Math.random() * 1400, Math.random() * 700, 60 + Math.random() * 150, 3 + Math.random() * 8, -0.04, 0, 7); g.fill(); }
-    g.fillStyle = dark ? '#f7dfae' : '#fff3cf'; g.globalAlpha = 0.35; g.beginPath(); g.arc(840, 470, 135, 0, 7); g.fill(); g.globalAlpha = 1; g.beginPath(); g.arc(840, 470, 92, 0, 7); g.fill();
-    const row = (col, base, hs, w) => { g.fillStyle = col; hs.forEach((h, i) => { const x = i * w - 10; g.fillRect(x, base - h, w + 1, 1000); if (i % 3 === 1) { g.beginPath(); g.moveTo(x, base - h); g.lineTo(x + w / 2, base - h - 34); g.lineTo(x + w, base - h); g.fill(); } }); };
-    const far = dark ? '#5a5f7e' : '#b9c3b0', near = dark ? '#33405c' : '#7f9c98';
-    row(far, 660, [90, 130, 70, 110, 150, 80, 120, 100, 60, 140, 95, 125, 75, 110, 85], 100);
-    g.fillStyle = far; g.fillRect(585, 385, 10, 270); g.beginPath(); g.arc(590, 435, 27, 0, 7); g.fill(); g.fillRect(588, 335, 4, 70); g.beginPath(); g.moveTo(572, 660); g.lineTo(585, 450); g.lineTo(595, 450); g.lineTo(608, 660); g.fill();
-    row(near, 760, [90, 60, 120, 75, 100, 140, 70, 110, 65, 125, 85], 135);
-    for (let i = 0; i < 70; i++) { g.fillStyle = dark ? 'rgba(255,200,110,.85)' : 'rgba(255,240,200,.55)'; g.fillRect(12 + Math.random() * 1380, 690 + Math.random() * 110, 9, 13); }
-    const t = new window.THREE.CanvasTexture(c); return t;
-  }
+  // ---------- Week 3: the film-style cafe (models, materials and light come from shared/film.js) ----------
   // A damped spring: x chases t. kick() adds speed, so a hit overshoots and settles by itself.
   function spring(k, d, x) { return { k, d, x: x || 0, v: 0, t: x || 0, kick(v) { this.v += v; }, step(h) { this.v += ((this.t - this.x) * this.k - this.v * this.d) * h; this.x += this.v * h; } }; }
   const stepAll = (list, dt) => { const n = Math.max(1, Math.ceil(dt / 0.012)); for (let q = 0; q < n; q++) for (const s of list) s.step(dt / n); };
@@ -336,27 +322,9 @@
   // Akoo as an actor. Every joint is a spring, so nothing stops dead: the head leads, wings and tail follow.
   // An act is a list of [seconds, pose]; a pose gives joint targets and holds until the next one. Between acts
   // Akoo breathes, blinks and glances around, or watches whatever look() points at.
+  // The body itself (FILM.akoo) is attached when it has loaded; until then the acting runs unseen.
   function bird(ctx, K) {
-    const T = K.T, g = new T.Group(), foot = new T.Group(), bod = new T.Group(), head = new T.Group(), tail = new T.Group(), jaw = new T.Group(), W = [], EY = [], feet = [];
-    const grey = '#8d99a8', pale = '#dfe3e2', dark = '#66748a', F = 0.66;
-    foot.position.y = -F; bod.position.y = F; foot.add(bod); g.add(foot); // squash and stretch pivots at the feet
-    const b = K.sph(0.55, grey); b.scale.set(0.86, 1.2, 0.82); bod.add(b);
-    const be = K.sph(0.44, pale, { ink: false }); be.scale.set(0.8, 1.02, 0.6); be.position.set(0, -0.06, 0.24); bod.add(be);
-    head.position.set(0, 0.8, 0.06); bod.add(head); head.add(K.sph(0.4, grey));
-    [1, -1].forEach(s => {
-      const f = K.sph(0.19, '#fffaf0', { ink: false }); f.scale.set(0.8, 1, 0.6); f.position.set(0.19 * s, 0.05, 0.25); head.add(f);
-      const y = K.sph(0.092, '#f2c14b', { ink: 0.5 }); y.position.set(0.22 * s, 0.09, 0.33); head.add(y);
-      const p = K.sph(0.052, 'ink', { ink: false }); head.add(p);
-      const l = K.sph(0.115, '#a9b3bf', { ink: 0.4 }); l.position.set(0.225 * s, 0.09, 0.335); l.visible = false; head.add(l);
-      const br = K.sph(0.1, dark, { ink: false }); br.scale.set(1.05, 0.26, 0.5); head.add(br);
-      EY.push({ s, p, l, br });
-      const w = new T.Group(), m = K.sph(0.42, dark), tip = new T.Group(), m2 = K.sph(0.3, '#56637a'); m.scale.set(0.34, 0.95, 0.72); m.position.y = -0.3; w.add(m);
-      tip.position.y = -0.5; m2.scale.set(0.3, 1, 0.62); m2.position.set(0, -0.16, -0.05); tip.add(m2); w.add(tip); w.position.set(0.44 * s, 0.3, -0.04); bod.add(w); W.push({ s, w, tip });
-      const c = K.sph(0.09, 'ink', { ink: false }); c.position.set(0.15 * s, -F, 0.2); g.add(c); feet.push(c);
-    });
-    const k = ctx.solid(new T.ConeGeometry(0.15, 0.4, 16), '#262b33', { ink: 0.5 }); k.rotation.x = Math.PI / 2 + 0.8; k.position.set(0, -0.08, 0.44); head.add(k);
-    const lo = ctx.solid(new T.ConeGeometry(0.1, 0.22, 14), '#3a404b', { ink: 0.5 }); lo.rotation.x = Math.PI / 2 + 0.95; lo.position.set(0, -0.06, 0.08); jaw.position.set(0, -0.16, 0.3); jaw.add(lo); head.add(jaw);
-    const t = K.box(0.36, 0.9, 0.12, '#d23b2e'); t.position.y = -0.4; tail.add(t); tail.position.set(0, -0.6, -0.2); bod.add(tail);
+    const T = K.T, g = new T.Group(), HEAD = K.V(0, 0.52, 0.05); let m = null;
 
     const J = { yaw: spring(170, 17), pitch: spring(190, 16), roll: spring(130, 13), sq: spring(260, 15), lean: spring(90, 11), bow: spring(110, 12), wing: spring(150, 11, 0.1), tip: spring(90, 8), tail: spring(80, 6), jaw: spring(700, 34), lid: spring(900, 52), brow: spring(220, 18), worry: spring(160, 17), fluff: spring(170, 12), wide: spring(200, 18) };
     const all = Object.values(J), REST = { yaw: 0, pitch: 0, roll: 0, sq: 0, lean: 0, bow: 0, wing: 0.1, jaw: 0, lid: 0, brow: 0, worry: 0, fluff: 0, wide: 0 };
@@ -364,6 +332,7 @@
     let act = null, at = 0, pose = {}, y = 0, vy = 0, air = false, target = null, glance = { yaw: 0.2, pitch: 0, roll: 0 }, nextGlance = 1.5, nextBlink = 2, blink = 0, nextFidget = 8, land = () => {};
     const play = steps => { if (ctx.reduce) return; act = steps.slice(); at = 0; pose = {}; };
     const api = g.userData = {
+      attach(model) { m = model; g.add(m.g); draw(); },
       look(o) { if (o !== target) { target = o; if (o) J.lid.kick(4); } }, // a Vector3 that may keep moving, or null
       onLand(f) { land = f; },
       busy: () => !!act,
@@ -387,26 +356,23 @@
       ruffle() { play([[0, { fluff: 1, sq: -0.06, lid: 0.8, bow: 0.06 }], [0.22, { fluff: 1, roll: 0.24, lid: 1, wing: 0.4 }], [0.3, { fluff: 1, roll: -0.24, lid: 1, wing: 0.3 }], [0.38, { fluff: 0.9, roll: 0.22, lid: 1, wing: 0.4 }], [0.46, { fluff: 0.6, roll: -0.16, lid: 1, wing: 0.25 }], [0.6, { sq: 0.05, brow: 0.4 }], [0.9, null]]); },
       stretch() { play([[0, { sq: -0.08, lean: 0.05 }], [0.25, { sq: 0.1, wingR: 1.5, lean: 0.14, roll: -0.2, lid: 0.7 }], [1.1, { lid: 0.2 }], [1.35, null]]); },
     };
-    function draw(q) {
-      const j = J, inv = 1 / Math.sqrt(Math.max(0.5, 1 + j.sq.x)), fl = 1 + j.fluff.x * 0.12;
-      foot.scale.set(inv * fl, 1 + j.sq.x, inv * fl); foot.rotation.set(j.bow.x, 0, j.lean.x); foot.position.y = -F + y;
-      feet.forEach((c, i) => { c.position.y = -F + Math.max(0, y - 0.02) * 0.92; c.position.z = 0.2 - Math.min(0.1, y * 0.3); });
-      head.rotation.set(j.pitch.x, j.yaw.x, j.roll.x); jaw.rotation.x = clamp(j.jaw.x, 0, 1.1) * 0.65;
-      tail.rotation.set(0.28 + j.tail.x, 0, -j.lean.x * 1.4);
-      W.forEach(({ s, w, tip }) => { const o = j.wing.x + (s < 0 ? wr.x : 0); w.rotation.z = s * o; w.rotation.x = -o * 0.12; tip.rotation.z = s * clamp((o - j.tip.x) * -0.9 + o * 0.12, -0.9, 0.9); });
-      const lid = clamp(j.lid.x, 0, 1);
-      EY.forEach(({ s, p, l, br }) => {
-        p.position.set(0.23 * s + ex.x * 0.035, 0.09 + ey.x * 0.03, 0.392 - Math.abs(ex.x) * 0.012); p.scale.setScalar(1 + j.wide.x * 0.28);
-        l.visible = lid > 0.04; l.scale.set(1, Math.max(0.05, lid), 1); l.position.y = 0.09 + 0.11 * (1 - lid);
-        br.position.set(0.21 * s, 0.235 + j.brow.x * 0.055 - lid * 0.03, 0.29); br.rotation.z = s * (0.12 - j.worry.x * 0.5);
-      });
+    function draw() {
+      if (!m) return;
+      const j = J, inv = 1 / Math.sqrt(Math.max(0.5, 1 + j.sq.x)), fl = 1 + Math.max(0, j.fluff.x) * 0.1, F = m.FY;
+      m.foot.scale.set(inv * fl, 1 + j.sq.x, inv * fl); m.foot.rotation.set(j.bow.x, 0, j.lean.x); m.foot.position.y = -F + y;
+      m.toes.forEach(c => { c.position.y = -F + Math.max(0, y - 0.02) * 0.94; });
+      m.head.rotation.set(j.pitch.x, j.yaw.x, j.roll.x); m.jaw.rotation.x = 0.1 + clamp(j.jaw.x, 0, 1.1) * 0.5;
+      m.tail.rotation.set(0.1 + j.tail.x * 0.8, 0, -j.lean.x * 1.4);
+      m.wings.forEach(({ s, w, tip }) => { const o = j.wing.x - 0.1 + (s < 0 ? wr.x : 0); w.rotation.z = s * Math.max(-0.05, o); w.rotation.x = -o * 0.12; tip.rotation.z = s * clamp((o - j.tip.x + 0.1) * -0.35, -0.5, 0.5); });
+      m.lids(clamp(1 - j.lid.x, 0, 1) + j.wide.x * 0.12, 0); m.gaze(ex.x, ey.x);
+      m.brows.forEach((b, i) => { const s = i ? -1 : 1, a = -s * j.worry.x * 0.2, c = Math.cos(a), n = Math.sin(a), px = 0.2 * s, py = 0.52; b.rotation.z = a; b.position.set(px - (px * c - py * n), py - (px * n + py * c) + j.brow.x * 0.03 - Math.min(0.02, j.lid.x * 0.02), 0.004); });
     }
     const ex = spring(420, 34), ey = spring(420, 34), wr = spring(150, 11); all.push(ex, ey, wr);
     ctx.onFrame((dt, q) => {
       if (ctx.reduce) return;
       // --- what to look at
       let yaw = glance.yaw, pitch = glance.pitch, roll = glance.roll;
-      if (target) { g.worldToLocal(v.copy(target)); v.sub(head.position); yaw = clamp(Math.atan2(v.x, Math.max(0.2, v.z)), -1.15, 1.15); pitch = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.62); roll = clamp(-yaw * 0.12, -0.2, 0.2); }
+      if (target) { g.worldToLocal(v.copy(target)); v.sub(HEAD); yaw = clamp(Math.atan2(v.x, Math.max(0.2, v.z)), -1.15, 1.15); pitch = clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.62); roll = clamp(-yaw * 0.12, -0.2, 0.2); }
       else if ((nextGlance -= dt) < 0) {
         const old = glance.yaw; nextGlance = rnd(0.9, 3.4); glance = { yaw: rnd(-0.75, 0.95), pitch: rnd(-0.12, 0.28), roll: Math.random() < 0.35 ? rnd(-0.3, 0.3) : 0 };
         if (Math.abs(old - glance.yaw) > 0.6) blink = 0.13; // eyes shut through a big turn
@@ -428,64 +394,83 @@
       // --- the jump is ballistic, so it has weight
       if (air) { vy -= 14.5 * dt; y += vy * dt; if (y <= 0 && vy < 0) { y = 0; air = false; J.sq.kick(vy * 1.5); J.tail.kick(vy * 1.1); land(-vy); } }
       J.tip.t = J.wing.x; J.tail.t = -J.bow.x * 0.8 + (air ? clamp(vy * 0.09, -0.4, 0.4) : 0) + J.sq.x * -0.6;
-      stepAll(all, dt); draw(q);
+      stepAll(all, dt); draw();
     });
-    J.yaw.x = 0.2; draw(0);
+    J.yaw.x = 0.2;
     return g;
   }
   function cafeScene(ctx, cfg) {
-    const K = kit(ctx), T = K.T, far = o => { o.traverse(m => { m.userData.noGround = true; }); return o; };
-    const lit = o => o.traverse(m => { m.userData.noCast = true; }); ctx.scene.userData.noFloor = true;
-    const isDark = () => ctx.colors.bg.getHSL({}).l < 0.3;
-    const view = new T.Mesh(new T.PlaneGeometry(29, 20), new T.MeshBasicMaterial({ map: skyline(isDark()) })); view.position.set(1, 2.2, -11); ctx.scene.add(view);
-    ctx.onTheme(() => { view.material.map.dispose(); view.material.map = skyline(isDark()); });
-    // counter: runs off both edges, so there is no floating tray
-    far(K.at(K.box(40, 0.34, 3.1, '#a9693f'), 0, -0.64, -0.35)); far(K.at(K.box(40, 0.1, 3.16, 'brass', { ink: 0.6 }), 0, -0.86, -0.35)); far(K.at(K.box(40, 4, 2.7, '#2c6e6a'), 0, -2.9, -0.35));
-    for (let i = -12; i <= 12; i++) far(K.at(K.box(0.07, 4, 0.05, '#1d4f4d', { ink: false }), i * 1.05, -2.9, 1.01));
-    // striped awning
-    const aw = new T.Group(), flaps = []; for (let i = -13; i <= 13; i++) { const col = i % 2 ? '#fbf0d8' : '#cf3f55'; const a = K.box(0.9, 0.12, 1.7, col, { ink: 0.5 }); a.rotation.x = 0.5; a.position.set(i * 0.9, 0.3, -0.7); aw.add(a); const s = K.cyl(0.45, 0.45, 0.1, col, 22, { ink: 0.5 }); s.rotation.x = Math.PI / 2; s.position.set(i * 0.9, -0.14, 0.06); aw.add(s); flaps.push(s); }
-    far(aw); lit(aw); ctx.scene.add(aw);
+    const K = kit(ctx), T = K.T, F = window.FILM, R = ctx.renderer, scene = ctx.scene, gl = !!R.getContext, host = ctx.host, lite = !!ctx.phone;
+    // film light needs real tone mapping and soft shadows; both are put back for the painted lessons in dispose()
+    const old = { e: R.outputEncoding, t: R.toneMapping, x: R.toneMappingExposure, s: R.shadowMap.type, p: gl ? R.getPixelRatio() : 1 };
+    R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.type = T.PCFSoftShadowMap; host.classList.add('film'); if (gl && old.p > 1.6) R.setPixelRatio(1.6);
+    scene.userData.noFloor = true; scene.children.forEach(o => { if (o.isLight) o.visible = false; });
+    const isDark = () => ctx.colors.bg.getHSL({}).l < 0.3, V = K.V;
+    const view = new T.Mesh(new T.PlaneGeometry(29, 20.7), new T.MeshBasicMaterial({ toneMapped: false })); view.position.set(1, 2.0, -11); scene.add(view);
+    const sun = new T.DirectionalLight(0xffffff, 1), rim = new T.DirectionalLight(0xffffff, 1), fill = new T.HemisphereLight(0xffffff, 0xffffff, 0.2);
+    sun.position.set(-6.2, 6.6, 4.4); rim.position.set(6, 4.2, -6); sun.castShadow = true; sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048); sun.shadow.radius = lite ? 2.5 : 4; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.018;
+    Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 4.6, bottom: -4, near: 1, far: 20 }); scene.add(sun, rim, fill);
+    const glow = F.glowTex(), power = { v: 1, h: 0.4, e: 1 }; let env = null;
+    function mood() { // golden hour in light mode, blue evening with the lamp doing the work in dark mode
+      const d = isDark(), c = F.lin;
+      if (view.material.map) view.material.map.dispose(); view.material.map = F.street(d, lite); view.material.needsUpdate = true;
+      if (gl) { if (env) env.dispose(); env = F.room(R, d); scene.environment = env.texture; }
+      sun.color.copy(c(d ? '#8fa8e8' : '#ffdcae')); sun.intensity = d ? 0.62 : 2.1; rim.color.copy(c(d ? '#ff9a5c' : '#ffc07a')); rim.intensity = d ? 1.5 : 2.4;
+      fill.color.copy(c(d ? '#6d82c4' : '#bcd6ea')); fill.groundColor.copy(c('#a0643a')); fill.intensity = d ? 0.22 : 0.3;
+      power.v = d ? 3.6 : 1.5; power.h = d ? 0.62 : 0.36; power.e = d ? 1.5 : 0.9; R.toneMappingExposure = d ? 1.02 : 0.74;
+    }
+    mood(); ctx.onTheme(mood);
+    scene.add(F.counter()); const aw = F.awning(); scene.add(aw);
     const S = stageRow(ctx, K, { pos: K.V(0, 0, 0.35) });
-    // lamp over position 2
-    const lampTop = new T.Group(), lamp = new T.Group(), CORD = 3.2; lamp.position.y = -CORD; lampTop.add(lamp);
-    lamp.add(K.cyl(0.02, 0.02, 3, 'ink', 6, { ink: false })); lamp.children[0].position.y = 1.7;
-    const shade = K.cyl(0.13, 0.46, 0.4, '#e0a63a', 24); lamp.add(shade); const bulb = K.sph(0.15, '#fff2c4', { ink: false }); K.emit(bulb, 1); bulb.position.y = -0.2; lamp.add(bulb);
-    const beam = new T.Mesh(new T.CylinderGeometry(0.42, 1.0, 1.5, 32, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uA: { value: 0.3 } }, vertexShader: 'varying float y;void main(){y=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uA;varying float y;void main(){gl_FragColor=vec4(1.,.9,.6,y*uA);}' })); beam.position.y = -0.95; lamp.add(beam);
-    // the pool of light it throws on the counter, and dust drifting through the beam
-    const pool = new T.Mesh(new T.CircleGeometry(1, 40), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uA: { value: 0.3 } }, vertexShader: 'varying vec2 p;void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uA;varying vec2 p;void main(){float r=length(p);gl_FragColor=vec4(vec3(1.,.8,.45)*uA*(1.-smoothstep(.25,1.,r)),1.);}' }));
-    pool.rotation.x = -Math.PI / 2; pool.scale.set(1.55, 0.95, 1); ctx.scene.add(pool);
+    // lamp over position 2: hangs from the top of its cord so it can swing
+    const lampTop = new T.Group(), lamp = F.lamp(glow, power), CORD = 3.2; lamp.position.y = -CORD; lampTop.add(lamp);
+    const beam = new T.Mesh(new T.CylinderGeometry(0.42, 1.15, 1.9, 48, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uA: { value: 0.1 } }, vertexShader: 'varying float y;varying vec3 n;varying vec3 e;void main(){y=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float uA;varying float y;varying vec3 n;varying vec3 e;void main(){float k=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.8,.5)*uA*y*y*k*k,1.);}' })); beam.position.y = -1.05; lamp.add(beam);
+    // dust drifting through the beam
     const DN = 22, dust = new T.BufferGeometry(), dp = new Float32Array(DN * 3); dust.setAttribute('position', new T.BufferAttribute(dp, 3));
-    const motes = new T.Points(dust, new T.PointsMaterial({ color: '#fff0c0', size: 0.035, transparent: true, opacity: 0.75, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes);
-    far(lampTop); lit(lampTop); ctx.scene.add(lampTop);
-    // Akoo on a stand, and tomorrow's coffee
-    const ak = new T.Group(), b = bird(ctx, K); b.position.y = 1.62; b.rotation.y = 0.55; ak.add(b);
-    const bar = K.cyl(0.07, 0.07, 1.3, 'wood', 12); bar.rotation.z = Math.PI / 2; bar.position.set(0, 0.88, 0.14); ak.add(bar); const post = K.cyl(0.07, 0.09, 1.3, 'wood', 12); post.position.y = 0.2; ak.add(post); far(ak); lit(ak); ak.scale.setScalar(0.92); ctx.scene.add(ak);
-    const cup = new T.Group(); cup.add(K.cyl(0.42, 0.29, 0.52, '#fbf4e4', 28)); const cof = K.cyl(0.37, 0.37, 0.03, '#4a2a1b', 28, { ink: false }); cof.position.y = 0.26; cup.add(cof); const sau = K.cyl(0.66, 0.5, 0.09, '#cf3f55', 32); sau.position.y = -0.29; cup.add(sau);
-    const han = ctx.solid(new T.TorusGeometry(0.17, 0.055, 10, 22), '#fbf4e4', { ink: 0.7 }); han.position.set(0.44, 0.02, 0); cup.add(han);
+    const motes = new T.Points(dust, new T.PointsMaterial({ color: '#fff0c0', map: glow, blending: T.AdditiveBlending, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes); scene.add(lampTop);
+    // Akoo on a brass perch, tomorrow's coffee and something to go with it
+    const ak = new T.Group(), b = bird(ctx, K), bar = F.perch(); bar.position.set(0, 0.88, 0.05); bar.rotation.y = 0.2; ak.add(bar); b.position.y = 1.755; b.rotation.y = 0.5; ak.add(b); scene.add(ak);
+    const cup = F.cup(glow), cof = cup.userData.tilt, stand = F.cakeStand(); scene.add(cup, stand); let model = null, gone = false;
+    const eye = new T.Vector3(), down = []; // loose feathers after a leap
+    F.load().then(buf => {
+      if (gone) return; model = F.akoo(buf, { lite }); b.userData.attach(model); model.croissant.position.set(0, 0.55, -0.12); model.croissant.rotation.y = 0.35; stand.add(model.croissant);
+      for (let i = 0; i < 7; i++) { const f = F.mesh(model.featherGeo, model.featherMat, scene); f.scale.set(0.1, 0.17, 0.1); f.visible = false; down.push({ f, t: 9, v: V(0, 0, 0), a: 0, s: 0 }); }
+      if (!ctx.reduce) K.after(0.9, () => { if (!b.userData.busy()) b.userData.hello(); });
+    }).catch(e => console.warn('Akoo model not loaded', e));
+    const shed = n => { b.getWorldPosition(eye); down.slice(0, n).forEach(q => { q.t = 0; q.a = Math.random() * 6; q.s = 0.7 + Math.random() * 0.6; q.f.visible = true; q.f.position.set(eye.x + (Math.random() - 0.5) * 0.9, eye.y + 0.1 + Math.random() * 0.6, eye.z + 0.45); q.v.set((Math.random() - 0.3) * 1.6, 1.2 + Math.random() * 1.2, 0.5 + Math.random() * 0.5); }); };
     const sc = document.createElement('canvas'); sc.width = sc.height = 64; { const x = sc.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,240,.9)'); gr.addColorStop(0.5, 'rgba(255,250,240,.35)'); gr.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
     const soft = new T.CanvasTexture(sc), puffs = [0, 1, 2, 3, 4, 5].map(() => { const p = new T.Sprite(new T.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); cup.add(p); return p; });
     const steam = t => puffs.forEach((p, i) => { const k = (t * 0.22 + i / 6) % 1, a = k * 6 + i * 0.4; p.position.set(Math.sin(a - t * 0.8) * (0.04 + k * 0.16), 0.34 + k * 1.05, 0.02); p.scale.set(0.26 + k * 0.38, 0.36 + k * 0.42, 1); p.material.rotation = Math.sin(a) * 0.5; p.material.opacity = 0.6 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (1 - k * 0.4); });
     steam(1);
-    far(cup); ctx.scene.add(cup);
     const tag = K.tag('', K.V(0, 1.4, 0), 'plate'), nums = [1, 2, 3, 4, 5].map(n => K.tag(String(n), K.V(0, 0, 0), 'num'));
     // --- things that react: the lamp glides to the verb and swings after it, the cup jiggles when something lands
     const L = { x: spring(34, 9), th: spring(11, 0.9), glow: spring(60, 7, 1), cup: spring(240, 7), slosh: spring(90, 3.2), perch: spring(260, 9) }, Ls = Object.values(L);
     function placeLamp() {
-      lampTop.position.set(L.x.x, 2.35 + CORD, 0.1); lampTop.rotation.z = L.th.x; pool.position.set(L.x.x + Math.sin(L.th.x) * (CORD + 2.8), -0.462, 0.42);
-      beam.material.uniforms.uA.value = 0.3 * L.glow.x; pool.material.uniforms.uA.value = 0.26 * L.glow.x; K.emit(bulb, clamp(L.glow.x, 0, 1.6));
+      lampTop.position.set(L.x.x, LY + CORD, 0.1); lampTop.rotation.z = L.th.x; beam.material.uniforms.uA.value = (power.v > 2 ? 0.2 : 0.13) * L.glow.x; lamp.userData.power(clamp(L.glow.x, 0.15, 1.9));
+    }
+    // the engine keeps moving and measuring its own blocks; a lacquered block rides inside each one and is what you see
+    const make = F.blocks(), skins = {};
+    function dress() {
+      Object.keys(S.row.blocks).forEach(k => {
+        const q = S.b(k), id = q.word + '|' + q.role + '|' + q.width.toFixed(3); q.pivot.children.forEach(c => { if (!c.userData.film) c.visible = false; });
+        if (skins[k] && skins[k].userData.id === id && skins[k].parent === q.pivot) return;
+        if (skins[k]) { skins[k].parent && skins[k].parent.remove(skins[k]); skins[k].userData.free(); }
+        const m = skins[k] = make(q.word, q.role, q.width); m.userData.id = id; m.userData.film = true; q.pivot.add(m);
+      });
     }
     const thud = (power, x) => { L.cup.kick(power * 0.5 * (x > 0 ? 1.2 : 0.6)); L.slosh.kick(power * 0.6); L.th.kick(power * 0.02 * (x < L.x.x ? 1 : -1)); };
-    const st = Object.assign({}, cfg.state), out = K.readout(); let first = true;
+    const st = Object.assign({}, cfg.state), out = K.readout(); let first = true, AY = 0, CY = 0, LY = 2.35;
     // position numbers under the words; the verb's is lit. xs: slot centres while a block is being dragged
     const number = (ks, xs) => nums.forEach((t, i) => { const k = ks[i]; t.show(!!k); if (k) { t.pos.set(xs ? xs[i] : S.at(k).x, -0.86, 1.2); t.el.classList.toggle('on', k === 'V'); } });
     function render() {
       const d = cfg.build(st), size = S.show(d.tokens, d.keys, { snap: first, text: d.text }), w = size.w + 0.7, wide = ctx.host.clientWidth / ctx.host.clientHeight > 1.35;
       ctx.fit(w, wide ? 6.2 : w * 0.9, K.V(0, wide ? 1.35 : 1.42, 0), K.V(0, 0.2, 1));
       const vis = wide ? 6.2 : w / (ctx.host.clientWidth / ctx.host.clientHeight), top = (wide ? 1.35 : 1.42) + vis / 2;
-      const p = S.at('V'); L.x.t = p.x; if (first || ctx.reduce) { L.x.x = p.x; L.x.v = 0; placeLamp(); } tag.pos.set(p.x + 1.95, 2.45, 0.1);
-      aw.position.set(0, top - 0.25, 0.4); ak.position.set(-w / 2 + (wide ? -0.5 : 0.62), -0.25, -1.0); ak.scale.setScalar(wide ? 0.92 : 0.8); cup.position.set(w / 2 - 1.15, 0.0, -0.75); cup.scale.setScalar(1.25); cup.position.y = -0.04;
+      LY = wide ? 2.35 : 2.72; const p = S.at('V'); L.x.t = p.x; if (first || ctx.reduce) { L.x.x = p.x; L.x.v = 0; placeLamp(); } tag.pos.set(p.x + 1.95, 2.45, 0.1);
+      aw.position.set(0, top - 0.42, 0.9); dress(); const as = wide ? 1.03 : 0.88; ak.scale.setScalar(as); AY = -0.462 + 0.47 * as; ak.position.set(wide ? Math.max(-w / 2 - 0.72, 1.12 - 3.1 * ctx.host.clientWidth / ctx.host.clientHeight) : -w / 2 + 0.6, AY, wide ? -0.75 : -1.05);
+      const cs = wide ? 1.15 : 1; cup.scale.setScalar(cs); CY = -0.462 + 0.3 * cs; cup.position.set(w / 2 - (wide ? 0.55 : 0.75), CY, wide ? -0.45 : -0.75); stand.visible = wide; stand.position.set(w / 2 - 2.15, -0.462, -1.0);
       number(S.keys.filter(k => k !== 'p'));
-      tag.set(d.tag); if (!first) { S.pop(['V']); b.userData.yes(); cheer(); } first = false;
+      tag.set(d.tag); if (!first) { ctx.pop(S.b('V'), { quiet: true }); b.userData.yes(); cheer(); K.after(0.24, () => shed(5)); } first = false;
       const s = S.sentence(); out.innerHTML = `<span class="de">${s}</span> ${say(s)}${d.en ? ` <span>· ${d.en}</span>` : ''}<br>${d.note || ''}`;
     }
     const words = () => S.keys.filter(k => k !== 'p'), shown = {};
@@ -494,15 +479,17 @@
     function cheer() { if (!ctx.reduce) words().forEach((k, i) => K.after(0.42 + i * 0.075, () => { const q = S.b(k); if (q) q.st.v.y += 3.1; })); L.glow.kick(9); }
     const sets = cfg.chips.map(c => [c, K.chips(c.label, c.opts, st[c.key], v => { st[c.key] = v; render(); })]); render(); K.onPortrait(render);
     b.userData.onLand(p => { L.perch.kick(-p * 0.5); thud(p * 0.6, -3); });
-    K.after(1.3, () => { if (!b.userData.busy()) b.userData.hello(); });
-    const eye = new T.Vector3(); let watch = null, held = null, seed = 0;
+    let watch = null, held = null, seed = 0, slow = 0, seen = 0, step = 0;
     ctx.onFrame((dt, t) => {
       if (ctx.reduce) return;
       steam(t);
       for (let i = 0; i < DN; i++) { const k = (t * (0.03 + (i % 5) * 0.008) + i * 0.37) % 1, a = i * 2.4 + t * 0.12, R2 = (0.25 + 0.55 * (1 - k)) * ((i * 0.618) % 1); dp[i * 3] = Math.cos(a) * R2; dp[i * 3 + 1] = -1.6 + k * 1.3; dp[i * 3 + 2] = Math.sin(a) * R2; } dust.attributes.position.needsUpdate = true;
-      flaps.forEach((f, i) => { f.rotation.x = Math.PI / 2 + Math.sin(t * 1.5 - i * 0.55) * 0.09 + Math.sin(t * 2.7 + i) * 0.03; });
+      aw.userData.flutter(t);
+      down.forEach(q => { if (q.t > 4) { q.f.visible = false; return; } q.t += dt; const sway = Math.sin(q.t * 3.2 * q.s + q.a); q.v.multiplyScalar(Math.exp(-dt * 2.6)); q.v.y -= dt * 1.5; q.f.position.addScaledVector(q.v, dt); q.f.position.x += sway * dt * 0.42; if (q.f.position.y < -0.44) { q.f.position.y = -0.44; q.v.set(0, 0, 0); } else q.f.rotation.set(-1.1 + sway * 0.5, q.a + q.t * 0.7, sway * 0.7); q.f.scale.set(0.1, 0.17, 0.1).multiplyScalar(q.t > 3.4 ? Math.max(0.01, (4 - q.t) / 0.6) : 1); });
+      // slow device: first fewer pixels, then a lighter shadow and fewer feathers
+      if (gl && step < 3 && (seen += dt) > 2.5) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.026) { step++; seen = 0.5; slow = 0.016; if (step < 3) R.setPixelRatio(Math.max(1, R.getPixelRatio() * 0.75)); else { sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (model && !lite) model.g.traverse(o => { if (o.isInstancedMesh && o.count > 60) o.count = Math.round(o.count * 0.6); }); } } }
       const v0 = L.x.v; stepAll(Ls, dt); L.th.kick(-(L.x.v - v0) * 0.16); L.th.x = clamp(L.th.x, -0.3, 0.3); L.th.t = Math.sin(t * 0.8) * 0.012; placeLamp();
-      cup.rotation.z = L.cup.x * 0.05; cup.position.y = -0.04 + Math.abs(L.cup.x) * 0.03; cof.rotation.z = -L.slosh.x * 0.1; ak.position.y = -0.25 + L.perch.x * 0.05;
+      cup.rotation.z = L.cup.x * 0.05; cup.position.y = CY + Math.abs(L.cup.x) * 0.03; cof.rotation.z = -L.slosh.x * 0.07; ak.position.y = AY + L.perch.x * 0.05;
       words().forEach(k => {
         const q = S.b(k), s = q.st, o = body(k), vx = o.x == null ? 0 : (s.p.x - o.x) / Math.max(dt, 0.004); o.x = s.p.x;
         if (k !== held) { // the counter is solid: a falling block lands on it
@@ -538,7 +525,10 @@
         K.announce(why.replace(/<[^>]+>/g, '')); out.innerHTML = out.innerHTML.replace(/<br>[\s\S]*$/, '') + '<br>' + why;
       },
     });
-    return { dispose: drag.dispose };
+    return { dispose() {
+      gone = true; drag.dispose(); host.classList.remove('film'); if (env) env.dispose();
+      R.outputEncoding = old.e; R.toneMapping = old.t; R.toneMappingExposure = old.x; R.shadowMap.type = old.s; if (gl && R.getPixelRatio() !== old.p) R.setPixelRatio(old.p);
+    } };
   }
 
   // Word blocks you can touch: a tap says the word, a sideways drag reorders the row. on.hear(key), on.hover(key or null), on.grab(key), on.slide(keys, slot centres, keys that moved), on.drop(keys); keys leave out the punctuation.
