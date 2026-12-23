@@ -289,10 +289,11 @@
     praesens: ['street', 'suitcase', 'cup'], artikel: ['room', 'plant', 'cup'], akkusativ: ['street', 'cup', 'books'], 'nicht-kein': ['park', 'plant', 'cup'], modalverben: ['park', 'ball', 'cup'], 'trennbare-verben': ['room', 'clock', 'cup'], possessivartikel: ['room', 'photo', 'books'],
     nebensaetze: ['room', 'lantern', 'books'], 'perfekt-praeteritum': ['station', 'suitcase'], wechselpraepositionen: ['room'], 'reflexive-verben': ['room', 'plant'], adjektivendungen: ['room', 'plant'], 'komparativ-superlativ': ['lake'],
     'als-wenn-bevor-nachdem': ['street', 'clock'], relativsaetze: ['street', 'photo', 'cup'], 'infinitiv-mit-zu': ['park', 'ball', 'clock'], 'konjunktiv-2': ['lake', 'plant'], passiv: ['room', 'radio', 'books'], genitiv: ['station', 'suitcase', 'clock'], 'verben-mit-praepositionen': ['station', 'clock', 'suitcase'], konnektoren: ['station', 'suitcase', 'cup'],
-    'zweiteilige-konnektoren': ['street', 'suitcase'], plusquamperfekt: ['station', 'clock'], 'n-deklination': ['room', 'books'], akoo: ['forest', 'cup', 'plant'], placement: ['park', 'books'], review: ['room', 'books'], 'tippen-satzbau': ['street', 'cup', 'books'],
+    'zweiteilige-konnektoren': ['street', 'suitcase'], plusquamperfekt: ['station', 'clock'], 'n-deklination': ['room', 'books'], akoo: ['forest', 'cup', 'plant'], placement: ['park', 'books'], review: ['room', 'books'], satzbau: ['street', 'cup', 'books'],
   };
 
   // ---- the engine's film mode: shared/app.js hands over its materials, lights and floor ----
+  const of = id => LESSONS[String(id || '').replace(/^tippen-/, '')]; // a lesson's typing practice shares its place
   function engine(E) {
     const { renderer: R, phone: lite, colors, host } = E, n = lite ? 2 : 3, envs = {}, L = {};
     R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.type = T.PCFSoftShadowMap; R.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1.5 : 1.6)); host.classList.add('film');
@@ -325,7 +326,7 @@
     L.lamps = []; // { power(k) } things that glow, told about day and evening
     L.power = { v: 1, h: 0.4, e: 1 };
     function mood() {
-      const d = dark(), c = lin, k = d ? 'd' : 'l'; view.material.map = place((LESSONS[id] || ['street'])[0], d, lite); view.material.needsUpdate = true;
+      const d = dark(), c = lin, k = d ? 'd' : 'l'; view.material.map = place((of(id) || ['street'])[0], d, lite); view.material.needsUpdate = true;
       if (!envs[k]) envs[k] = room(R, d); scene.environment = envs[k].texture;
       sun.color.copy(c(d ? '#8fa8e8' : '#ffdcae')); sun.intensity = d ? 0.62 : 2.1; rim.color.copy(c(d ? '#ff9a5c' : '#ffc07a')); rim.intensity = d ? 1.5 : 2.4;
       fill.color.copy(c(d ? '#6d82c4' : '#bcd6ea')); fill.groundColor.copy(c('#a0643a')); fill.intensity = d ? 0.22 : 0.3; R.toneMappingExposure = d ? 1.02 : 0.74;
@@ -352,7 +353,7 @@
       if (step < 3 && (seen += dt) > 2.5) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.026) { step++; seen = 0.5; slow = 0.016; if (step < 3) R.setPixelRatio(Math.max(1, R.getPixelRatio() * 0.75)); else { sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (bird && !lite) bird.g.traverse(o => { if (o.isInstancedMesh && o.count > 60) o.count = Math.round(o.count * 0.6); }); } } }
     };
     let bird = null; L.bird = () => load().then(buf => bird || (bird = akoo(buf, { lite }))); // one Akoo, who moves from lesson to lesson
-    L.extras = () => load('cast').then(buf => extras(buf, lite)); L.props = () => (LESSONS[id] || []).slice(1);
+    L.extras = () => load('cast').then(buf => extras(buf, lite)); L.props = () => (of(id) || []).slice(1);
     return L;
   }
 

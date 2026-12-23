@@ -97,7 +97,7 @@ function pageHooks() {
         tpl.innerHTML = (s && s.body) || '';
         tpl.content.querySelectorAll('[data-quiz], script, style').forEach(n => n.remove());
         window.__lessons.push({
-          id: s && s.id, title: (s && s.title) || '', typing: !!(s && s.typing),
+          id: s && s.id, title: (s && s.title) || '',
           bodyText: tpl.content.textContent.trim().length,
           file: ((document.currentScript && document.currentScript.src) || '').split(/[?#]/)[0].split('/').pop(), // drop the ?v= stamp
         });
@@ -221,6 +221,7 @@ async function discover(browser, origin, course) {
   const failures = await check(browser, origin, async (page, failures) => {
     await page.goto(`${origin}${PREFIX}${course.lang}/`, { waitUntil: 'load' });
     await watch(page, 300);
+    const typing = await page.evaluate(() => (window.AkooTyping ? AkooTyping.lessons() : []));
     const { registered, nav } = await page.evaluate(() => ({
       registered: window.__lessons,
       nav: [...document.querySelectorAll('#nav a[data-id]')].map(a => ({ id: a.dataset.id, title: a.querySelector('.t')?.textContent || '' })),
@@ -233,7 +234,7 @@ async function discover(browser, origin, course) {
     }
     const inNav = new Set(nav.map(n => n.id));
     for (const [id, l] of byId) {
-      l.inMenu = inNav.has(id);
+      l.inMenu = inNav.has(id); l.typing = typing.includes(id);
       if (!l.inMenu) failures.push(`lesson "${id}" is registered but not in the lesson menu (is its week listed in window.AKOO.levels?)`);
     }
     for (const n of nav) if (!byId.has(n.id)) byId.set(n.id, { id: n.id, title: n.title, inMenu: true });
@@ -311,32 +312,47 @@ function switchingCheck(browser, origin, lang, lessons) {
   }, TIMEOUT + lessons.length * 5000);
 }
 
-// Typing practice: a right word moves on, a wrong article is explained, and a missed word is remembered.
+// Typing practice: every item accepts its own answer (also typed as ae, oe, ue, ss) and every hint belongs to a word;
+// then, on the page, a right word moves on, a wrong article is explained, and the right one is accepted.
 function typingCheck(browser, origin, lang, id) {
   return check(browser, origin, async (page, failures) => {
     await page.goto(`${origin}${PREFIX}${lang}/#tippen-${id}`, { waitUntil: 'load' });
     await page.waitForSelector('.ty-field input', { state: 'attached' });
     await page.evaluate(() => document.fonts.ready.then(() => {}));
     await watch(page, 500);
-    const count = () => page.textContent('.ty-n'), text = q => page.textContent(q);
+    failures.push(...await page.evaluate(id => {
+      const bad = [], A = AkooTyping, plain = w => w.replace(/[.,!?]/g, ''), s = MM.lessons().find(l => l.id === id);
+      const ascii = t => t.replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/Ä/g, 'Ae').replace(/Ö/g, 'Oe').replace(/Ü/g, 'Ue').replace(/ß/g, 'ss');
+      for (const round of ['words', 'parts', 'sentences']) {
+        const items = A.items(id, round);
+        if (!items.length) bad.push(`round "${round}" is empty`);
+        for (const it of items) {
+          const ws = it.t.map(x => plain(x[0])), text = ws.join(' '), full = it.t.map(x => x[0]).join(' ') + (it.end || '');
+          if (!it.en || ws.some(w => !w || /[/*]/.test(w))) bad.push(`"${full}" is not written in the item format`);
+          for (const t of [text, full, ascii(text)]) if (!A.judge(it, t, true).done) bad.push(`"${t}" is not accepted for "${full}"`);
+          if (A.judge(it, text, true).notes.length) bad.push(`"${text}" gets a reminder although it is right`);
+          for (const k in it.h || {}) if (!ws.includes(k)) bad.push(`"${full}" has a hint for "${k}", which is not in it`);
+          ws.forEach((w, i) => ['xyz'].concat(ws.slice(i + 1)).forEach(x => { if (!A.explain(s, it, { i, w: x })) bad.push(`no explanation for "${x}" at "${w}"`); }));
+        }
+      }
+      return bad;
+    }, id));
+    const words = await page.evaluate(id => AkooTyping.items(id, 'words').map(it => ({ en: it.en, g: it.g, t: it.t.map(x => x[0]) })), id);
+    const text = q => page.textContent(q);
     await page.focus('.ty-field input');
-    const copy = (await text('.ty-line .ghost')).trim();
-    await page.keyboard.type(copy); await page.keyboard.press('Enter');
-    if (!(await count()).startsWith('2 /')) failures.push(`typing "${copy}" did not move on (still at ${await count()})`);
-    // reach the first noun asked from memory, then give it a wrong article
-    const nouns = await page.evaluate(id => MM.lessons().find(l => l.id === id).vocab, id);
-    const art = { m: 'der', f: 'die', n: 'das', pl: 'die' };
-    for (let i = 0; i < 40; i++) {
-      const en = await text('.ty-cue b'), [w, , g] = nouns.find(v => v[1] === en);
+    for (let i = 0; i < words.length; i++) {
+      const { en, g, t } = words[i], at = await text('.ty-n');
+      if (!at.startsWith(`${i + 1} /`) || (await text('.ty-cue b')) !== en) { failures.push(`expected word ${i + 1} (“${en}”), the page shows ${at}`); return; }
       if (g && (await text('.ty-cue')).includes('memory')) {
-        await page.keyboard.type(g === 'n' ? 'der ' : 'das ');
-        if (!(await text('.ty-msg')).includes(art[g])) failures.push(`a wrong article for "${w}" was not explained`);
+        await page.keyboard.type(t[0] === 'das' ? 'der ' : 'das ');
+        if (!(await text('.ty-msg')).includes(t[0])) failures.push(`a wrong article for "${t[1]}" was not explained`);
         for (let k = 0; k < 4; k++) await page.keyboard.press('Backspace');
-        await page.keyboard.type(`${art[g]} ${w}`);
-        if (!(await page.locator('.ty-msg.good').count())) failures.push(`"${art[g]} ${w}" was not accepted`);
+        await page.keyboard.type(t.join(' '));
+        // the message shows for about a second, so on a slow machine the next word may already be up
+        if (!(await page.locator('.ty-msg.good').count()) && (await text('.ty-n')) === at) failures.push(`"${t.join(' ')}" was not accepted`);
         return;
       }
-      await page.keyboard.type((g ? art[g] + ' ' : '') + w); await page.keyboard.press('Enter');
+      await page.keyboard.type(t.join(' ')); await page.keyboard.press('Enter');
     }
     failures.push('no noun was asked from memory');
   });
@@ -445,10 +461,9 @@ async function main() {
       report(`${course.lang}/ `, 'course setup', '', failures);
       const results = await pool(chosen, l => `${course.lang}/#${l.id}`, l => lessonCheck(browser, server.origin, course.lang, l));
       chosen.forEach((l, i) => report(`${course.lang}/#`, l.id, l.title, results[i]));
-      for (const l of chosen) {
-        if (!l.typing) continue;
-        report(`${course.lang}/#`, `tippen-${l.id}`, 'typing practice', await patiently(`${course.lang}/#tippen-${l.id}`, () => typingCheck(browser, server.origin, course.lang, l.id)));
-      }
+      const typed = chosen.filter(l => l.typing);
+      const drills = await pool(typed, l => `${course.lang}/#tippen-${l.id}`, l => typingCheck(browser, server.origin, course.lang, l.id));
+      typed.forEach((l, i) => report(`${course.lang}/#`, `tippen-${l.id}`, 'typing practice', drills[i]));
       const healthy = chosen.filter((l, i) => l.inMenu && !results[i].length);
       if (healthy.length > 1) report(`${course.lang}/ `, 'switching between lessons', `${healthy.length} passing lessons`,
         await patiently(`${course.lang}/ switching between lessons`, () => switchingCheck(browser, server.origin, course.lang, healthy)));

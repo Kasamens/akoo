@@ -1,13 +1,7 @@
 /* Akoo typing practice: learn a lesson's words by typing them, then join them up with its grammar rule.
  *
- * A lesson opts in with a `typing` field; its page is #tippen-<lesson id>, linked from the lesson's word list.
- *   typing: {
- *     parts:     [item, ...]      short phrases
- *     sentences: [item, ...]      whole sentences that use the week's rule
- *     order(item, i, j)           optional: why the word typed at position i (which belongs at j) can't stand there
- *   }
- *   item: { en, t: [[word, role], ...], end: '.' | '?', start: true (say how it begins), tag, note }
- *         role colours the block: subj, verb, verb2, obj, conn, plain
+ * A lesson opts in with a `typing` field, { parts: [item, ...], sentences: [item, ...] }; its page is #tippen-<lesson id>,
+ * linked from the lesson's word list. The item format is described in de/scenes/typing.js.
  * Round 1 needs no data: it uses the lesson's `vocab`. Each word is copied once, then typed from memory.
  *
  * ae, oe, ue and ss count as ä, ö, ü and ß, a missing capital only gets a reminder, and punctuation is optional.
@@ -28,9 +22,26 @@
   const idOf = s => 'tippen-' + s.id;
 
   // ---------- items ----------
-  function wordItem([w, en, g], copy) {
-    const role = g ? 'obj' : /^to /.test(en) ? 'verb' : 'conn';
-    return { en, g, word: w, copy: !!copy, t: g ? [[ART[g], 'plain'], [w, role]] : [[w, role]] };
+  const ROLE = { s: 'subj', v: 'verb', w: 'verb', x: 'verb2', o: 'obj', c: 'conn', n: 'neg' };
+  const CONN = /^(wo|woher|weil|dass|wenn|ob|als|bevor|nachdem|deshalb|trotzdem|obwohl|sondern|denn|entweder|oder|weder|noch|sowohl|auch|zwar|aber|je|desto|um|wegen|trotz|während)$/;
+  function sentence([en, de, o]) {
+    const it = Object.assign({ en, h: {}, last: [] }, o), end = /[.?!]$/.exec(de);
+    if (end) { it.end = end[0]; de = de.slice(0, -1); }
+    it.t = de.split(' ').map((x, i) => {
+      const m = /^(.+?)(?:\/([svwxocn]))?$/.exec(x), star = m[1].includes('*');
+      if (star) it.mark = i;
+      if (m[2] === 'w') it.last.push(i);
+      return [m[1].replace('*', ''), ROLE[m[2]] || 'plain'];
+    });
+    if (it.mark == null) it.mark = it.t.findIndex(x => x[1] === 'verb');
+    if (it.start == null) it.start = it.end === '.';
+    return it;
+  }
+  // vocab entries can carry notes: 'fahren (ist gefahren)', 'groß, größer', 'so … wie'. Only the words are typed.
+  function wordItem([key, en, g], copy) {
+    const word = key.replace(/\(.*?\)/g, '').replace(/[…,]/g, ' ').trim().replace(/\s+/g, ' '), verb = /\bto [a-z]/.test(en);
+    const t = word.split(' ').map(w => [w, g ? 'obj' : verb && /n$/.test(w) && w === w.toLowerCase() ? 'verb' : CONN.test(w) ? 'conn' : 'plain']);
+    return { en, g, key, word, copy: !!copy, h: {}, last: [], t: g ? [[ART[g], 'plain']].concat(t) : t };
   }
   // words that went wrong before, from this lesson or an earlier one
   function missed(s) {
@@ -43,8 +54,8 @@
     return out.slice(-WARMUP);
   }
   function itemsFor(s, round) {
-    if (round !== 'words') return s.typing[round].map(x => Object.assign({}, x));
-    const out = missed(s), warm = new Set(out.map(x => x.word));
+    if (round !== 'words') return s.typing[round].map(sentence);
+    const out = missed(s), warm = new Set(out.map(x => x.key));
     const vs = s.vocab.filter(v => !warm.has(v[0]));
     for (let i = 0; i < vs.length; i += 3) { // three to copy, then the same three from memory
       const b = vs.slice(i, i + 3);
@@ -58,7 +69,7 @@
   // ---------- checking ----------
   // Compares what is typed with the item, word by word. good: finished words that are right; err: the first wrong one.
   function judge(it, val, enter) {
-    const ws = val.split(/\s+/).map(strip).filter(Boolean), open = !enter && !/\s$/.test(val), T = it.t.map(x => x[0]);
+    const ws = val.split(/\s+/).map(strip).filter(Boolean), open = !enter && !/\s$/.test(val), T = it.t.map(x => strip(x[0]));
     const r = { good: 0, err: null, live: false, done: false, notes: [] };
     for (let i = 0; i < ws.length; i++) {
       const w = ws[i], t = T[i], typing = open && i === ws.length - 1;
@@ -82,17 +93,33 @@
     for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const q = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; } }
     return d[b.length];
   }
+  // a right word in the wrong place: position i is next, the word belongs at j
+  function order(it, i, j) {
+    const want = it.t[i][1], role = it.t[j][1], got = `<b>${esc(strip(it.t[j][0]))}</b>`, final = it.last.includes(j);
+    const conn = it.t.slice(0, i).filter(x => x[1] === 'conn').pop();
+    if (final && !it.last.includes(i)) return conn ? `After <b>${esc(low(conn[0]))}</b>, the verb ${got} waits until the end of its clause.` : `The verb ${got} waits until the end of its clause.`;
+    if (role === 'verb2' && it.end) return `Not ${got} yet: it goes to the end.`;
+    if (want === 'verb' && !it.last.includes(i) && it.end) {
+      if (i === 0) return it.end === '!' ? 'A command starts with the <b>verb</b>.' : 'Yes/no question: the <b>verb</b> goes first.';
+      if (/,$/.test(it.t[i - 1][0])) return 'The first clause counts as position 1, so the <b>verb</b> comes now.';
+      return `Not ${got} yet. Position 1 is taken, so the <b>verb</b> comes now.`;
+    }
+    if (want === 'subj' && i && it.t[i - 1][1] === 'verb' && !it.last.includes(i - 1)) return 'The <b>subject</b> comes right after the verb here.';
+    if (want === 'conn' && i === 0 && it.end === '?') return 'The question word goes first.';
+    return `Right word, but something else comes before ${got}.`;
+  }
   function explain(s, it, e) {
-    const T = it.t.map(x => x[0]), t = T[e.i], role = it.t[e.i] && it.t[e.i][1];
+    const T = it.t.map(x => strip(x[0])), t = T[e.i], role = it.t[e.i] && it.t[e.i][1];
     if (t == null) return 'One word too many.';
-    const j = T.findIndex((x, k) => k > e.i && fold(x) === fold(e.w));
-    if (j > 0) return (s.typing.order && s.typing.order(it, e.i, j)) || `Right word, but something else comes before <b>${esc(T[j])}</b>.`;
-    if (it.g && e.i === 0) return /^(der|die|das)$/.test(low(e.w)) ? `<b>${esc(it.word)}</b> is ${GENDER[it.g]}: <b>${t}</b>.` : `Start with the article: der, die or das.`;
-    if (bare(e.w) === bare(t)) return `Nearly: it needs <b>${esc((t.match(/[äöüß]/gi) || []).join(', '))}</b>. Use the keys below, or type ae, oe, ue, ss.`;
+    const hint = it.h && it.h[t], j = T.findIndex((x, k) => k > e.i && fold(x) === fold(e.w));
+    if (j > 0 && !(hint && it.t[j][1] === 'plain')) return order(it, e.i, j);
+    if (it.g && e.i === 0) return /^(der|die|das)$/.test(low(e.w)) ? `<b>${esc(it.word)}</b> is ${GENDER[it.g]}: <b>${t}</b>.` : 'Start with the article: der, die or das.';
+    if (hint) return hint;
+    if (bare(e.w) === bare(t)) return /[äöüß]/i.test(t) ? `Nearly: it needs <b>${esc((t.match(/[äöüß]/gi) || []).join(', '))}</b>. Use the keys below, or type ae, oe, ue, ss.` : 'Nearly: no dots here.';
     const a = fold(e.w), b = fold(t);
-    if (/^verb/.test(role) && it.end !== undefined && a.slice(0, 3) === b.slice(0, 3)) {
-      const sub = it.t.find(x => x[1] === 'subj');
-      return `Right verb, wrong ending.${sub ? ` Which ending goes with <b>${esc(sub[0].toLowerCase() === 'sie' ? sub[0] : sub[0].toLowerCase())}</b>?` : ''}`;
+    if (role === 'verb' && !it.word && a.slice(0, 3) === b.slice(0, 3)) {
+      const subs = it.t.map((x, k) => [x, k]).filter(([x]) => x[1] === 'subj').sort((p, q) => Math.abs(p[1] - e.i) - Math.abs(q[1] - e.i)), sub = subs[0] && strip(subs[0][0][0]);
+      return `Right verb, wrong form.${sub && /^(ich|du|er|sie|es|wir|ihr|man)$/i.test(sub) ? ` Which ending goes with <b>${esc(sub === 'Sie' && it.end === '?' ? sub : sub.toLowerCase())}</b>?` : ''}`;
     }
     return near(a, b) <= 2 ? 'Close. Check the spelling.' : 'A different word goes here.';
   }
@@ -122,7 +149,7 @@
         if (!st) st = fresh(s, 'words');
         ctx.backdrop({ center: V(0, 0, -2) });
         ctx.scene.userData.noTap = false;
-        const S = G.stageRow(ctx, K, { pos: V(0, 0, 0) }), bench = G.bench(ctx, K);
+        const S = G.stageRow(ctx, K, { pos: V(0, 0, 0), maxW: 9.6 }), bench = G.bench(ctx, K);
         const pos = K.tag('', V(0, 1.4, 0), 'q');
         const cast = () => ctx.cast && ctx.cast.bird.userData;
         let timer = 0, alive = true, sound = true, shown = 0, tapped = -1e4; // arrow keys on the chips must not lose their focus to the field; a tap may
@@ -154,8 +181,8 @@
           S.show(all, keys, { snap: !!snap, cap: false });
           if (n > shown && !snap && ctx.cast) ctx.cast.look(S.at('w' + (n - 1)), 1.2);
           shown = n;
-          const v = it.t.findIndex(x => x[1] === 'verb');
-          if (it.tag && n === it.t.length && v >= 0) { const p = S.at('w' + v); pos.pos.set(p.x, p.y + 1.2, p.z); pos.to = V(p.x, p.y + 0.44, p.z); pos.set(it.tag); if (!snap) S.pop(['w' + v], 0.25); }
+          const v = it.mark;
+          if (it.tag && n === it.t.length && v >= 0) { const p = S.at('w' + v); const low = p.y < -0.5; pos.pos.set(p.x, 1.2, p.z); pos.to = low ? null : V(p.x, p.y + 0.44, p.z); /* above the top row, never on a word */ pos.set(it.tag); if (!snap) S.pop(['w' + v], 0.25); }
           else pos.set('');
         }
 
@@ -184,7 +211,7 @@
           if (it.copy && !quiet) say(text(it));
         }
         function ask(it) {
-          const n = st.items.length, first = it.t[0][0] + (it.lead ? ' ' + it.t.slice(1, it.lead).map(x => x[0]).join(' ') : '');
+          const n = st.items.length, first = strip(it.t[0][0]) + (it.lead ? ' ' + it.t.slice(1, it.lead).map(x => x[0]).join(' ') : '');
           $('.ty-n').textContent = `${st.i + 1} / ${n}`; $('.ty-bar i').style.width = (st.i / n * 100) + '%';
           $('.ty-cue').innerHTML = `<b>${esc(it.en)}</b>${it.start ? ` <span>Start with <em lang="de">${esc(first)}</em></span>` : it.copy ? ' <span>Copy it</span>' : it.word ? ' <span>From memory</span>' : ''}`;
           input.setAttribute('aria-label', `Type the German for: ${it.en}${it.copy ? `. Copy: ${text(it)}` : it.start ? `. Start with ${first}` : ''}`);
@@ -198,7 +225,7 @@
         }
         function flag(it) {
           if (it.flagged) return; it.flagged = true;
-          if (it.word) st.miss.add(it.from + '#' + it.word);
+          if (it.word) st.miss.add(it.from + '#' + it.key);
           if (!it.again) st.items.push(Object.assign({}, it, { flagged: false, again: true, warm: false })); // once more at the end of the round
         }
         function right(j) {
@@ -253,7 +280,7 @@
 
         // ----- saving and the end of a round -----
         const recOf = id => ((P && P.lesson(id)) || {}).typing || {};
-        function settle(it) { if (P && P.typing) P.typing(it.from, { miss: (recOf(it.from).miss || []).filter(w => w !== it.word) }); }
+        function settle(it) { if (P && P.typing) P.typing(it.from, { miss: (recOf(it.from).miss || []).filter(w => w !== it.key) }); }
         function finish() {
           st.over = true; $('.ty-bar i').style.width = '100%'; box.hidden = true; document.body.classList.remove('ty-on');
           const acc = st.keys ? Math.round(100 * (st.keys - st.slips) / st.keys) : 100, wpm = st.ms ? Math.round(st.chars / 5 / (st.ms / 60000)) : 0;
@@ -292,5 +319,9 @@
     sec.innerHTML = `<h2>Tippen</h2><p>Learn these words by typing them, then write sentences with this week’s rule. About five minutes.</p><p><a class="btn" href="#${idOf(s)}">Start typing</a></p>`;
     const words = el.querySelector('#words'); if (words) words.after(sec); else el.append(sec);
   }
-  window.AkooTyping = { link, judge };
+  window.AkooTyping = {
+    link, judge, explain,
+    lessons: () => MM.lessons().filter(s => s.typing).map(s => s.id),
+    items: (id, round) => itemsFor(MM.lessons().find(s => s.id === id), round),
+  };
 })();
