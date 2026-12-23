@@ -249,6 +249,7 @@ main { display: grid; gap: 28px; min-width: 0; }
 }
 @media (max-width: 560px) {
   .tag { font-size: 0.68rem; max-width: 110px; }
+  #stage.film .tag.q, #stage.film .tag.plate { font-size: 0.95rem; padding: 5px 10px 3px; }
   #controls { padding: 14px; gap: 12px; }
   #body h2 { font-size: 1.7rem; }
 }
@@ -466,6 +467,9 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 .tag.num.on{background:var(--verb);outline:2px solid #fff6e0}
 #stage:has(.tag.num) .frame .lbl{display:none}
 #stage.film .grain{opacity:.1}
-#stage.film .tag.plate{border:1px solid #b98a3c;border-radius:10px;background:linear-gradient(#fffaf0,#f3e3c4);color:#2b1c12;padding:7px 14px 5px;box-shadow:0 1px 0 #fff inset,0 8px 18px -6px rgba(30,14,4,.55)}
+#stage.film .tag:not(.num){color:#2b1c12;text-shadow:none;background:rgba(255,248,232,.9);border-radius:7px;padding:3px 9px 2px;box-shadow:0 3px 10px -3px rgba(30,14,4,.45)}
+#stage.film .tag.q{font:400 1.12rem var(--font-display);letter-spacing:.04em}
+#stage.film .tag.q em{color:#a3154f}
+#stage.film .tag.q,#stage.film .tag.plate{border:1px solid #b98a3c;border-radius:10px;background:linear-gradient(#fffaf0,#f3e3c4);color:#2b1c12;padding:7px 14px 5px;box-shadow:0 1px 0 #fff inset,0 8px 18px -6px rgba(30,14,4,.55)}
 #stage.film .tag.num{background:rgba(28,16,10,.62)}
 #stage.film .tag.num.on{background:var(--verb);outline:2px solid #ffe9bd}

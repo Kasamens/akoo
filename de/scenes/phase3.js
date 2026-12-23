@@ -103,8 +103,9 @@
         glow.position.y = 2.75; g.add(glow);
         const capM = K.at(ctx.solid(new T.ConeGeometry(0.5, 0.4, 4), 'copper'), 0, 3.3, 0, g); capM.rotation.y = Math.PI / 4;
         K.at(K.box(0.9, 0.12, 0.9, 'wood'), 0, 0.06, 0, g);
-        g.position.set(x, -4.4, 0); ctx.scene.add(g);
-        const tag = K.tag('', K.V(0, 3.75, 0)); tag.obj = g;
+        // film look: the lanterns stand on the counter behind the words
+        if (ctx.film) { const w = new T.Group(); w.scale.setScalar(0.66); w.position.set(x * 0.85 + 0.4, -0.462, -1.2); w.add(g); ctx.scene.add(w); } else { g.position.set(x, -4.4, 0); ctx.scene.add(g); }
+        const tag = K.tag('', K.V(0, ctx.film ? 2.6 : 3.75, 0)); tag.obj = g;
         return { g, glow, tag, v: 0, tv: 0, h: 1, th: 1 };
       });
       let p = 'entweder', first = true;
@@ -113,7 +114,7 @@
         const D = ZW[p];
         const size = S.show(D.t, null, { snap: first });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(10.5, size.w + 2), 8.4 + size.h * 0.6, K.V(0, -1.6, 0), K.V(0, 0.22, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 1.1 }); else ctx.fit(Math.max(10.5, size.w + 2), 8.4 + size.h * 0.6, K.V(0, -1.6, 0), K.V(0, 0.22, 1));
         link.hide();
         K.after(first ? 0 : 0.45, () => link.set(S.at('k1').add(K.V(0, 0.45, 0.3)), S.at('k2').add(K.V(0, 0.45, 0.3)), 1.1));
         lamps.forEach((l, i) => { l.tag.set(`<b>${D.items[i]}</b>`); l.th = 1; });
@@ -224,20 +225,21 @@
       ctx.backdrop({ center: K.V(0, 0, -2) });
       const rail = K.cyl(0.08, 0.08, 12, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -2.6, 0);
       for (let i = 0; i <= 11; i++) K.at(K.box(0.06, i % 4 ? 0.26 : 0.5, 0.06, 'brass', { ink: 0.5 }), -5.5 + i, -2.6, 0);
+      const legs = { legs: -3.75 };
       const g1 = K.at(gear(K, 0.8, 11, 'brass'), -6.7, -2.6, -0.1);
       const now = K.cyl(0, 0.22, 0.45, 'verb2', 12); now.rotation.z = Math.PI; K.at(now, 5, -2.05, 0);
       K.tag('<b>jetzt</b>', K.V(5, -1.5, 0));
       const early = K.at(K.sph(0.26, 'conn'), -3, -2.6, 0.15), late = K.at(K.sph(0.26, 'verb'), 0, -2.6, 0.15);
-      const tE = K.tag('', K.V(0, 0.6, 0)), tL = K.tag('', K.V(0, 0.6, 0)); tE.obj = early; tL.obj = late;
-      const S = stageRow(ctx, K, { pos: K.V(0, 1, 0) });
-      const fitBench = bench(ctx, K);
+      const tE = K.tag('', K.V(0, 0.6, 0)), tL = K.tag('', K.V(0, ctx.film ? -0.8 : 0.6, 0)); tE.obj = early; tL.obj = late;
+      const S = stageRow(ctx, K, { pos: K.V(0, 1, 0), maxP: ctx.film ? 9.5 : 0 });
+      const fitBench = bench(ctx, K, legs);
       let ex1 = 'bahnhof', first = true, spin = 0, shown = 0;
       const out = K.readout();
       function render() {
         const D = PQ[ex1];
         const size = S.show(D.t, null, { snap: first });
         fitBench(size, S.lines, K.V(0, 1, 0));
-        ctx.fit(Math.max(13, size.w + 2), 6.6 + size.h, K.V(0, -0.6 - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
+        ctx.fit(Math.max(13, size.w + 2), (ctx.film ? 9 : 6.6) + size.h, K.V(0, (ctx.film ? 0.15 : -0.6) - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
         tE.set(`<b>früher</b>${D.early}<br>Plusquamperfekt`); tL.set(`<b>später</b>${D.late}<br>Präteritum`);
         if (!first) { spin -= Math.PI / 2; S.pop(D.pq); ctx.pop(early); }
         first = false;
@@ -335,7 +337,7 @@
       ctx.backdrop({ center: K.V(0, 0, -2) });
       const S = stageRow(ctx, K, { pos: K.V(0, 0, 0) });
       const fitBench = bench(ctx, K);
-      const fig = makeFigure(K, 'subj'); fig.scale.setScalar(0.8); K.at(fig, 0, -3.6, -0.4);
+      const fig = makeFigure(K, 'subj'); fig.scale.setScalar(0.8); K.at(fig, 0, -3.6, -0.4); if (ctx.film) fig.userData.upgrade(ctx);
       const caseTag = K.tag('', K.V(0, 1.4, 0), 'q');
       let n = 0, c = 'Nom', first = true;
       const out = K.readout();
@@ -345,7 +347,8 @@
         const keys = ['x1', 'x2', ...(c === 'Gen' ? ['x3'] : []), 'A', 'N', ...(c === 'Nom' ? [] : ['E']), 'd'];
         const size = S.show(tokens, keys, { snap: first, tight: ['E'], roles: c === 'Nom' ? { A: 'obj', N: 'obj' } : {} });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(9, size.w + 2), 7.4 + size.h * 0.5, K.V(0, -0.6, 0), K.V(0, 0.25, 1));
+        if (ctx.film) { fig.scale.setScalar(1.35); fig.position.set(ctx.portrait ? 1.6 : size.w / 2 - 1.2, -1.75, -2.75); fig.rotation.y = -0.25; caseTag.pos.set(ctx.portrait ? 0.6 : -0.7, ctx.portrait ? 2.75 : 1.4, 0); window.GK.rowFit(ctx, K, size, S.lines, { up: 0.5 }); } // behind the counter, like someone at a cafe
+        else ctx.fit(Math.max(9, size.w + 2), 7.4 + size.h * 0.5, K.V(0, -0.6, 0), K.V(0, 0.25, 1));
         caseTag.set(c === 'Nom' ? 'Nominativ · keine Endung' : `${{ Akk: 'Akkusativ', Dat: 'Dativ', Gen: 'Genitiv' }[c]} · -${N.e}`);
         if (!first && c !== 'Nom') S.pop(['E']);
         first = false;

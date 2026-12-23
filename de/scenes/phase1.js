@@ -95,6 +95,7 @@
       ctx.backdrop({ center: K.V(0, 0, -2) });
       const bench = K.at(K.box(10, 0.3, 1.6, 'wood'), 0, -0.65, 0);
       const rail = K.at(K.box(10, 0.08, 0.1, 'brass', { ink: 0.6 }), 0, -0.48, 0.82);
+      const shelf = ctx.film ? window.GK.bench(ctx, K) : null; if (shelf) bench.visible = rail.visible = false; // the film look has its own counter
       const row = ctx.words([
         ['mS', 'ich', 'subj'], ['mV', 'bleibe', 'verb'], ['mR', 'zu Hause', 'obj'], ['d1', '.', 'punct'],
         ['c1', ',', 'punct'], ['cj', 'weil', 'conn'], ['sS', 'ich', 'subj'], ['sV', 'bin', 'verb'], ['sR', 'müde', 'obj'], ['d2', '.', 'punct'],
@@ -122,7 +123,7 @@
         K.resize(rail, size.w + 1.2, 0.08, 0.1); rail.position.y = bench.position.y + 0.17;
         label.pos.set(0, 1.25, 0);
         label.set(mode === 'two' ? 'zwei Hauptsätze' : mode === 'main' ? 'Hauptsatz , Nebensatz' : 'Nebensatz , Hauptsatz');
-        ctx.fit(size.w + 2, size.h + 2.6, K.V(0, -(lines - 1) * 0.62 + 0.1, 0), K.V(0, 0.3, 1));
+        if (ctx.film) { shelf(size, lines); window.GK.rowFit(ctx, K, size, lines); } else ctx.fit(size.w + 2, size.h + 2.6, K.V(0, -(lines - 1) * 0.62 + 0.1, 0), K.V(0, 0.3, 1));
         if (!first) {
           K.after(0.3, () => { if (mode !== 'two') { ctx.pop(row.blocks.sV); ctx.pop(row.blocks.cj); } else ctx.pop(row.blocks.sV); if (mode === 'sub') ctx.pop(row.blocks.mV); });
         }
@@ -239,6 +240,7 @@
       // clockwork timeline
       const rail = K.cyl(0.09, 0.09, 12, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -0.9, 0);
       for (let i = 0; i <= 10; i++) K.at(K.box(0.07, i % 5 ? 0.3 : 0.55, 0.07, 'brass', { ink: 0.5 }), -5.5 + i * 1.1, -0.9, 0);
+      const shelf = ctx.film ? window.GK.bench(ctx, K, { legs: -2.75 }) : null;
       const g1 = K.at(gear(K, 0.9, 12, 'brass'), -6.6, -0.9, -0.1);
       const g2 = K.at(gear(K, 0.5, 8, 'copper'), -5.6, -2.0, -0.2);
       const now = K.cyl(0, 0.25, 0.5, 'verb2', 14); now.rotation.z = Math.PI; K.at(now, 5.6, -0.25, 0);
@@ -253,8 +255,9 @@
       function render() {
         const D = PV[verb];
         const keys = tense === 'perfekt' ? ['S', 'aux', 'R', 'part', 'd'] : ['S', 'prat', 'R', 'd'];
-        const size = row.arrange(keys, { text: { S: D.S, aux: D.aux, prat: D.prat, R: D.R, part: D.part, d: '.' }, maxW: ctx.portrait ? 6.5 : 30, snap: first });
-        ctx.fit(Math.max(14, size.w + 2), 6 + size.h, K.V(0, 0.4 - (size.h - 1.25) / 2, 0), K.V(0, 0.25, 1));
+        const size = row.arrange(keys, { text: { S: D.S, aux: D.aux, prat: D.prat, R: D.R, part: D.part, d: '.' }, maxW: ctx.portrait ? (ctx.film ? 10 : 6.5) : 30, snap: first });
+        if (shelf) shelf(size, Math.round(size.h / 1.25), K.V(0, 1.1, 0));
+        ctx.fit(Math.max(14, size.w + 2), (ctx.film ? 7.6 : 6) + size.h, K.V(0, (ctx.film ? 1.0 : 0.4) - (size.h - 1.25) / 2, 0), K.V(0, 0.25, 1));
         style.set(tense === 'perfekt' ? 'gesprochen · Perfekt' : 'geschrieben · Präteritum');
         if (!first) { angle += Math.PI / 3; K.after(0.3, () => { tense === 'perfekt' ? (ctx.pop(row.blocks.aux), ctx.pop(row.blocks.part)) : ctx.pop(row.blocks.prat); }); }
         first = false;
@@ -293,6 +296,16 @@
     zwischen: { wo: { S: 'die Katze', V: 'sitzt', A: 'dem', N: 'Tisch', A2: 'dem', N2: 'Stuhl' }, wohin: { S: 'die Katze', V: 'läuft', A: 'den', N: 'Tisch', A2: 'den', N2: 'Stuhl' }, pos: [2.55, 0, 0.3], ctrl: [0.6, 0.6, 2.8], ry: Math.PI / 2 },
     'über': { wo: { S: 'die Lampe', V: 'hängt', A: 'dem', N: 'Tisch' }, wohin: { S: 'ich', V: 'hänge', O: 'die Lampe', A: 'den', N: 'Tisch' }, lamp: true, note: 'The cat can’t float, so the lamp shows this one.' },
   };
+  // film look: panelling, a picture and a rug make the back wall a room; Akoo watches from the corner
+  function dressRoom(ctx, K) {
+    const F = window.FILM, m = F.paintMat('#2f6f6a', { roughness: 0.55, clearcoat: 0.3 });
+    for (let i = 0; i < 20; i++) F.put(F.mesh(F.round(0.57, 1.7, 0.07, 0.025, 2), m, ctx.scene), -5.7 + i * 0.6, 1.0, -2.47);
+    K.at(K.box(12, 0.1, 0.2, 'wood'), 0, 1.9, -2.43);
+    const p = F.prop('photo'); p.scale.setScalar(1.35); p.rotation.x = 0.16; p.position.set(3.3, 2.75, -2.55); ctx.scene.add(p);
+    const rug = K.cyl(2.9, 2.9, 0.05, '#a2353f', 48); rug.scale.z = 0.62; K.at(rug, 0, 0.02, 0.5); const r2 = K.cyl(2.5, 2.5, 0.05, 'paper', 48); r2.scale.z = 0.6; K.at(r2, 0, 0.03, 0.5); const r3 = K.cyl(2.35, 2.35, 0.05, '#a2353f', 48); r3.scale.z = 0.59; K.at(r3, 0, 0.04, 0.5);
+    const pl = F.prop('plant'); pl.scale.setScalar(1.7); pl.position.set(5.1, 0, -1.6); ctx.scene.add(pl);
+    window.GK.company(ctx, K).at(-4.7, 0, -1.5, 1.05, 0.55);
+  }
   const CAT_START = [-4.8, 0, 2.4];
 
   function makeCat(K) {
@@ -385,6 +398,7 @@
       ctx.backdrop({ center: K.V(0, 1, -2), radius: 10 });
       K.at(K.box(12, 0.2, 7, 'wood'), 0, -0.1, 0);
       K.at(K.box(12, 6.6, 0.2, 'neutral'), 0, 3.2, -2.6);
+      const shelf = ctx.film ? window.GK.bench(ctx, K, { hang: true }) : null; if (ctx.film) dressRoom(ctx, K);
       K.at(K.box(12, 0.18, 0.24, 'brass', { ink: 0.6 }), 0, 0.09, -2.45);
       // desk
       K.at(K.box(4, 0.2, 1.8, 'wood'), 0, 1.5, 0);
@@ -410,9 +424,10 @@
       K.at(K.cyl(0.02, 0.02, 3, 'ink', 6, { ink: false }), 0, 1.55, 0, lamp);
       K.at(ctx.solid(new T.ConeGeometry(0.55, 0.5, 22, 1, true), 'brass'), 0, 0, 0, lamp);
       const bulb = new T.Mesh(new T.SphereGeometry(0.16, 14, 10), new T.MeshBasicMaterial({ color: ctx.colors.warm.clone() })); bulb.material.userData.key = 'warm'; bulb.position.y = -0.2; lamp.add(bulb);
+      if (ctx.film) { lamp.children.slice().forEach(c => { c.visible = false; }); const F = window.FILM, l = F.lamp(F.glowTex(), ctx.film.power), on = () => l.userData.power(0.9); l.scale.setScalar(1.05); lamp.add(l); on(); ctx.film.lamps.push(on); }
       K.at(lamp, 0, 3.6, 0);
-      const cat = makeCat(K); ctx.scene.add(cat);
-      const qTag = K.tag('', K.V(-4.6, 4.3, 0), 'q');
+      const cat = makeCat(K); window.GK.sculpted(ctx, 'cat', cat, m => { cat.userData.tail = m.catTail; cat.userData.head = m.catHead; }); ctx.scene.add(cat);
+      const qTag = K.tag('', K.V(-4.6, ctx.film ? 4.75 : 4.3, 0), 'q');
       // path arrow
       let arrow = null;
       const arrowMat = new T.MeshBasicMaterial({ color: ctx.colors.accent.clone(), transparent: true, opacity: 0.85 });
@@ -441,7 +456,8 @@
         if (s.A2) keys.push('U', 'A2', 'N2');
         keys.push('D');
         const text = { S: s.S, V: s.V, O: s.O || '', P: s.P || prep, A: s.A || '', N: s.N, U: 'und', A2: s.A2 || '', N2: s.N2 || '', D: '.' };
-        const size = row.arrange(keys, { text, maxW: ctx.portrait ? 7 : 30, snap: first });
+        const size = row.arrange(keys, { text, maxW: ctx.portrait ? (ctx.film ? 9.6 : 7) : 30, snap: first });
+        if (shelf) shelf(size, Math.round(size.h / 1.25), K.V(0, 6.0, 0.6));
         ctx.fit(12.5, 7.8 + size.h, K.V(0, 2.6 + (size.h - 1.25) * 0.15, 0), K.V(0, 0.32, 1));
         qTag.set(mode === 'wo' ? 'Wo? → Dativ' : 'Wohin? → Akkusativ');
         drawerZ.to = D.drawer ? 1.0 : 0;
@@ -476,7 +492,7 @@
           if (!move.lamp) { const tan = move.curve.getTangent(q); move.obj.rotation.y = Math.atan2(-tan.z, tan.x); }
           if (move.t >= 1) { move.obj.rotation.y = move.ry; if (!move.lamp) ctx.pop(cat.children[0], { spread: 0.6 }); move = null; }
         }
-        if (!ctx.reduce) cat.userData.tail.rotation.x = Math.sin(ctx.twos(t) * 3) * 0.35;
+        if (!ctx.reduce) { cat.userData.tail.rotation.x = Math.sin(ctx.twos(t) * 3) * 0.35; const h = cat.userData.head; if (h) { h.rotation.y = Math.sin(t * 0.7) * 0.4 - 0.45; h.rotation.x = Math.sin(t * 1.1) * 0.08; } }
       });
       K.chips('Präposition', Object.keys(WP).map(v => ({ v, label: v })), prep, v => { prep = v; render(); });
       K.chips('Frage', [{ v: 'wo', label: 'Wo? (Dativ)' }, { v: 'wohin', label: 'Wohin? (Akkusativ)' }], mode, v => { mode = v; render(); });
@@ -582,8 +598,9 @@
       const glass = new T.Mesh(new T.CircleGeometry(1, 56), new T.MeshBasicMaterial({ color: ctx.colors.c2.clone(), transparent: true, opacity: 0.16, depthWrite: false }));
       glass.material.userData.key = 'c2'; glass.scale.set(1.05, 1.45, 1); glass.renderOrder = 2; K.at(glass, 0, 1.75, -1);
       [-1.2, 1.2].forEach(x => { K.at(K.cyl(0.06, 0.07, 2.0, 'wood', 10), x, 1.0, -1); K.at(K.box(0.2, 0.1, 0.8, 'wood'), x, 0.05, -1); });
-      const fig = makeFigure(K, 'subj'); fig.rotation.y = Math.PI; K.at(fig, -0.7, 0, 0.9);
-      const refl = makeFigure(K, 'subj'); K.at(refl, -0.7, 0, -2.9);
+      const fig = makeFigure(K, 'subj'); fig.rotation.y = Math.PI; K.at(fig, -0.7, 0, 0.9); if (ctx.film) fig.userData.upgrade(ctx);
+      const refl = makeFigure(K, 'subj'); K.at(refl, -0.7, 0, -2.9); if (ctx.film) { refl.userData.upgrade(ctx); window.GK.company(ctx, K).at(3.25, 0, -0.5, 0.98, -0.3); const pl = window.FILM.prop('plant'); pl.scale.setScalar(1.5); pl.position.set(-3.2, 0, -1.4); ctx.scene.add(pl); }
+      const shelf = ctx.film ? window.GK.bench(ctx, K, { hang: true }) : null;
       const orb = new T.Mesh(new T.SphereGeometry(0.12, 12, 10), new T.MeshBasicMaterial({ color: ctx.colors.accent.clone() }));
       orb.material.userData.key = 'accent'; orb.visible = false; ctx.scene.add(orb);
       K.tag('<b>Spiegel</b>', K.V(1.1, 3.4, -1));
@@ -611,6 +628,7 @@
         if (V.x) keys.push('X');
         keys.push('D');
         const size = row.arrange(keys, { text: { S: pers, V: V.f[pers], P: pron, O: V.obj, X: V.x || '', D: '.' }, maxW: ctx.portrait ? 6.5 : 30, snap: first });
+        if (shelf) shelf(size, Math.round(size.h / 1.25), K.V(0, 4.5, 0.3));
         ctx.fit(Math.max(9, size.w + 2), 7 + size.h, K.V(0, 2.2 + (size.h - 1.25) * 0.3, -0.6), K.V(0.55, 0.3, 1));
         caseTag.set(kase === 'akk' ? 'Akkusativ' : 'Dativ');
         highlight(kase === 'dat');
@@ -815,7 +833,8 @@
       });
       layout(); select(false);
       const doFit = () => ctx.fit(4 * CW + 2.2, 4 * CH + 4.4, K.V(0, 0.35, -1), K.V(0.35, 0.3, 1));
-      doFit(); first = false;
+      doFit(); if (ctx.film) window.GK.company(ctx, K).at(ctx.portrait ? 2.9 : 5.1, -2 * CH - 0.17, ctx.portrait ? 1.3 : 0.6, ctx.portrait ? 0.9 : 1.35, -0.35);
+      first = false;
       return { dispose() { ctx.renderer.domElement.removeEventListener('pointerdown', onDown); } };
     },
   });
@@ -946,7 +965,8 @@
         if (!first) K.after(rise ? 0.55 : 0.05, () => ctx.pop(blocks[step]));
         const maxW = Math.max(...blocks.map(b => b.width));
         const span = Math.max(12.5, XS[2] - XS[0] + maxW + 1);
-        ctx.fit(span, 7.2, K.V(0, 2.3, 0), K.V(0, 0.28, 1));
+        if (ctx.film) window.GK.company(ctx, K).at(XS[step] - (step ? 1.75 : 1.65), 0, 0.75, 1.1, 0.35); // Akoo hops to the tower you pick
+        ctx.fit(ctx.film ? span + 1.6 : span, ctx.film ? 9 : 7.2, K.V(ctx.film ? -0.5 : 0, ctx.film ? 1.6 : 2.3, 0), K.V(0, 0.28, 1));
         first = false;
         const s = D.s[step];
         out.innerHTML = D.s.map((x, i) => i === step ? `<span class="de">${x}</span>` : `<span>${x}</span>`).join(' · ') + ` ${say(s)}<br>${KIND[D.kind]}`;

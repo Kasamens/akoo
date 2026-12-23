@@ -15,7 +15,7 @@
     K.sph = (r, col, o) => ctx.solid(new T.SphereGeometry(r, 22, 16), col, o);
     K.at = (obj, x, y, z, parent) => { obj.position.set(x, y, z); (parent || ctx.scene).add(obj); return obj; };
     K.resize = (mesh, w, h, d) => {
-      const g = new T.BoxGeometry(w, h, d);
+      const g = ctx.soft(new T.BoxGeometry(w, h, d));
       mesh.geometry.dispose(); mesh.geometry = g;
       mesh.children.forEach(c => { if (c.userData.hull) c.geometry = g; });
     };
@@ -189,7 +189,7 @@
       const arm = K.cyl(0.08, 0.07, 0.85, col, 10); arm.position.set(x, 1.35, 0.12); arm.rotation.x = -0.5; g.add(arm);
       const hand = K.sph(0.1, 'paper'); hand.position.set(x, 0.98, 0.36); g.add(hand); parts.hands.push(hand);
     });
-    g.userData.parts = parts;
+    g.userData.parts = parts; g.userData.upgrade = ctx => sculpted(ctx, 'person', g, m => { Object.assign(parts, m.parts); const h = m.parts.headNode; if (!ctx.reduce) ctx.onFrame((dt, t) => { h.rotation.z = Math.sin(t * 0.9) * 0.05; h.rotation.x = Math.sin(t * 1.3) * 0.03; m.person.scale.y = 1 + Math.sin(t * 2) * 0.006; }); });
     return g;
   }
 
@@ -229,7 +229,9 @@
   }
 
   // a wooden bench under a row (resized to the row)
-  function bench(ctx, K) {
+  // Film look: the row stands on the cafe-style counter, or (o.legs = floor height) on a trestle when the scene goes on below it.
+  function bench(ctx, K, o) {
+    if (ctx.film) return filmBench(ctx, K, o || {});
     const top = K.at(K.box(8, 0.3, 1.6, 'wood'), 0, -0.65, 0);
     const rail = K.at(K.box(8, 0.08, 0.1, 'brass', { ink: 0.6 }), 0, -0.48, 0.82);
     return (size, lines, base) => {
@@ -295,7 +297,7 @@
       const b = cfg.build(st);
       const size = S.show(b.tokens, b.keys, { snap: first, text: b.text, roles: b.roles, cap: b.cap, tight: b.tight });
       fitBench(size, S.lines);
-      ctx.fit(Math.max(7.5, size.w + 2), 4.1 + size.h, K.V(0, 0.45 - (S.lines - 1) * 0.62, 0), K.V(0, 0.48, 1));
+      if (ctx.film) rowFit(ctx, K, size, S.lines); else ctx.fit(Math.max(7.5, size.w + 2), 4.1 + size.h, K.V(0, 0.45 - (S.lines - 1) * 0.62, 0), K.V(0, 0.48, 1));
       // the tag points at the block the rule changes, and its added ending is picked out
       const pk = b.pop && b.pop.find(k => S.keys.includes(k));
       if (pk) { const p = S.at(pk); tag.pos.set(p.x, p.y + 1.3, p.z); tag.to = K.V(p.x, p.y + 0.44, p.z); }
@@ -399,27 +401,104 @@
     J.yaw.x = 0.2;
     return g;
   }
+  // Akoo on the brass perch, sharing a film scene: looks at what changes, celebrates it, speaks along, sheds a feather now and then.
+  // at(x, floorY, z, scale, turn) says where the perch stands; own: the scene does all the reacting itself.
+  function company(ctx, K, o) {
+    if (ctx.cast) return ctx.cast;
+    o = o || {}; const T = K.T, F = window.FILM, V = K.V, ak = new T.Group(), b = bird(ctx, K), bar = F.perch(), api = b.userData, eye = V(), down = [], waiting = []; let model = null, watch = null, hold = 0, mood = 0, last = -9, now = 0, glide = null, put = false;
+    bar.position.set(0, 0.88, 0.05); bar.rotation.y = 0.2; ak.add(bar); b.position.y = 1.755; b.rotation.y = 0.5; ak.add(b); ctx.scene.add(ak);
+    const S = { x: spring(150, 12), z: spring(150, 12) };
+    const c = {
+      group: ak, bird: b, own: !!o.own, placed: false,
+      face() { if (!model || !c.placed) return null; model.head.getWorldPosition(eye); eye.y += 0.25 * ak.scale.x; return { p: eye, r: 0.5 * ak.scale.x }; },
+      ready(f) { model ? f(model) : waiting.push(f); },
+      at(x, floor, z, s, turn) {
+        const to = { x, y: floor + 0.47 * s, z, s, r: turn == null ? 0.5 : turn }; c.placed = true;
+        if (put && !ctx.reduce && Math.hypot(ak.position.x - x, ak.position.y - to.y, ak.position.z - z) > 0.05) glide = { t: 0, from: { x: ak.position.x, y: ak.position.y, z: ak.position.z, s: ak.scale.x, r: b.rotation.y }, to };
+        else { ak.position.set(x, to.y, z); ak.scale.setScalar(s); b.rotation.y = to.r; glide = null; } put = true;
+      },
+      look(p, sec) { watch = p; hold = sec || 1.6; api.look(p); },
+      react(p) { if (c.own) return; c.look(p.clone(), 1.9); if (now - last < 1.5 || ctx.reduce) return; last = now; const m = mood++ % 4; K.after(0.12, () => { if (m === 2) api.busy() || api.hello(); else { api.yes(); K.after(0.24, () => c.shed(m === 0 ? 4 : 2)); } }); },
+      say(t) { if (ctx.reduce || (c.own && api.busy())) return; const w = String(t).split(/\s+/), per = 5; for (let i = 0; i < Math.min(w.length, 15); i += per) K.after(i * 0.36, () => api.say(w.slice(i, i + per).join(' '))); },
+      shed(n) { if (ctx.reduce) return; b.getWorldPosition(eye); const k = ak.scale.x; down.slice(0, n).forEach(q => { q.t = 0; q.a = Math.random() * 6; q.s = 0.7 + Math.random() * 0.6; q.f.visible = true; q.f.position.set(eye.x + (Math.random() - 0.5) * 0.9 * k, eye.y + (0.1 + Math.random() * 0.6) * k, eye.z + 0.45 * k); q.v.set((Math.random() - 0.3) * 1.6, 1.2 + Math.random() * 1.2, 0.5 + Math.random() * 0.5); }); },
+    };
+    const arrive = m => {
+      if (ctx.cast !== c) return; model = m; api.attach(m);
+      for (let i = 0; i < 7; i++) { const f = F.mesh(m.featherGeo, m.featherMat, ctx.scene); f.scale.set(0.1, 0.17, 0.1); f.visible = false; down.push({ f, t: 9, v: V(), a: 0, s: 0 }); }
+      waiting.splice(0).forEach(f => f(m)); if (!ctx.reduce) K.after(0.7, () => { if (!api.busy()) api.hello(); });
+    };
+    ctx.cast = c; if (ctx.film) ctx.film.bird().then(arrive).catch(e => console.warn('Akoo model not loaded', e));
+    ctx.onFrame(dt => {
+      now += dt; if (watch && !c.own && (hold -= dt) < 0) { watch = null; api.look(null); }
+      if (glide) { const g = glide, e = Math.min(1, (g.t += dt / 0.6)), k = e * e * (3 - 2 * e), m = (a, b2) => a + (b2 - a) * k; ak.position.set(m(g.from.x, g.to.x), m(g.from.y, g.to.y), m(g.from.z, g.to.z)); ak.scale.setScalar(m(g.from.s, g.to.s)); b.rotation.y = m(g.from.r, g.to.r); if (e >= 1) glide = null; }
+      const fl = ak.position.y - 0.45 * ak.scale.x;
+      down.forEach(q => { if (q.t > 4) { q.f.visible = false; return; } q.t += dt; const sway = Math.sin(q.t * 3.2 * q.s + q.a); q.v.multiplyScalar(Math.exp(-dt * 2.6)); q.v.y -= dt * 1.5; q.f.position.addScaledVector(q.v, dt); q.f.position.x += sway * dt * 0.42; if (q.f.position.y < fl) { q.f.position.y = fl; q.v.set(0, 0, 0); } else q.f.rotation.set(-1.1 + sway * 0.5, q.a + q.t * 0.7, sway * 0.7); q.f.scale.set(0.1, 0.17, 0.1).multiplyScalar(q.t > 3.4 ? Math.max(0.01, (4 - q.t) / 0.6) : 1); });
+    });
+    if (!c.own) tapWords(ctx, c);
+    return c;
+  }
+
+  // tap or click any word block to hear it
+  function tapWords(ctx, c) {
+    if (ctx.scene.userData.noTap) return;
+    const T = ctx.THREE, el = ctx.renderer.domElement, ray = new T.Raycaster(), p = new T.Vector2(), at = new T.Vector3();
+    const find = e => { const r = el.getBoundingClientRect(); p.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); ray.setFromCamera(p, ctx.camera); const bs = ctx.blocks.filter(b => b.role !== 'punct' && b.group.visible && /[a-zäöüß]/i.test(b.word)), h = ray.intersectObjects(bs.map(b => b.mesh), false)[0]; return h && bs.find(b => b.mesh === h.object); };
+    const on = (n, f) => { const g = e => { if (ctx.cast !== c) { el.removeEventListener(n, g); return; } f(e); }; el.addEventListener(n, g); };
+    on('click', e => { const b = find(e); if (!b) return; b.group.getWorldPosition(at); ctx.say(b.word); c.look(at.clone(), 1.8); if (!ctx.reduce) { let k = 0; const y = b.pivot.position.y; ctx.onFrame(dt => { if (k >= 1) return; k = Math.min(1, k + dt / 0.4); b.pivot.rotation.z = Math.sin(k * 12) * 0.05 * (1 - k); b.pivot.scale.setScalar(1 + Math.sin(k * Math.PI) * 0.06); }); } });
+    on('pointermove', e => { if (e.pointerType === 'mouse') el.style.cursor = find(e) ? 'pointer' : ''; });
+  }
+
+  // steam for a cup, ticking clock hands, a breathing lantern
+  function prop(ctx, name) {
+    const T = ctx.THREE, F = window.FILM, g = F.prop(name), u = g.userData;
+    if (u.steam) { const map = F.glowTex(), ps = [0, 1, 2, 3, 4, 5].map(() => { const p = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false, color: '#fff6e8' })); u.steam.add(p); return p; }), f = t => ps.forEach((p, i) => { const k = (t * 0.22 + i / 6) % 1, a = k * 6 + i * 0.4; p.position.set(Math.sin(a - t * 0.8) * (0.04 + k * 0.16), 0.34 + k * 1.05, 0.02); p.scale.set(0.3 + k * 0.42, 0.4 + k * 0.46, 1); p.material.opacity = 0.34 * Math.sin(Math.PI * k) * (1 - k * 0.4); }); f(1); if (!ctx.reduce) ctx.onFrame((dt, t) => f(t)); }
+    if (u.hands && !ctx.reduce) ctx.onFrame((dt, t) => { u.hands[1].rotation.z = -Math.floor(t) * Math.PI / 30 - Math.min(1, (t % 1) * 8) * Math.PI / 30; });
+    if (u.halo && !ctx.reduce) ctx.onFrame((dt, t) => { u.halo.material.opacity = 0.5 + Math.sin(t * 7) * 0.03 + Math.sin(t * 2.3) * 0.05; });
+    return g;
+  }
+
+  // camera for a single row on the counter
+  // o.up: extra room above the row
+  const rowScale = (ctx, w) => ctx.portrait ? 1 : clamp((w + 3.3) / 9, 1, 1.75);
+  function rowFit(ctx, K, size, lines, o) {
+    const up = (o && o.up) || 0;
+    if (ctx.portrait) { const w = Math.max(6.9, size.w + 1), h = w * 0.9 + (lines - 1) * 1.2 + up * 0.6; ctx.fit(w, h, K.V(0, 1.3 - (lines - 1) * 0.5 + up * 0.3, 0), K.V(0, 0.2, 1)); return; }
+    const k = rowScale(ctx, size.w); ctx.fit(Math.max(9.4, size.w + 3.7), 5.5 * k + up, K.V(0, 1.02 * k - (lines - 1) * 0.6 + up / 2, 0), K.V(0, 0.2, 1));
+  }
+
+  function filmBench(ctx, K, o) {
+    const F = window.FILM, V = K.V, scene = ctx.scene, co = company(ctx, K), racks = [], legs = []; let top = null;
+    const small = o.legs == null && !o.hang && !o.bare ? ctx.film.props().map((n, i) => { const g = new K.T.Group(), p = prop(ctx, n); if (i) { g.add(F.cakeStand()); p.position.y = 0.44; p.scale.setScalar(0.82); } g.add(p); scene.add(g); return g; }) : [];
+    if (o.legs == null && !o.hang) { scene.userData.noFloor = true; top = F.counter(); scene.add(top); }
+    else { top = K.box(8, 0.26, 1.5, 'wood'); top.userData.noGround = true; scene.add(top); if (o.hang) for (let i = 0; i < 2; i++) { const g = K.cyl(0.03, 0.03, 9, 'brass', 12); g.userData.noGround = true; scene.add(g); legs.push(g); } else for (let i = 0; i < 2; i++) { const g = F.mesh(F.turn([[0, 0], [0.34, 0], [0.35, 0.05], [0.14, 0.12], [0.08, 0.3], [0.1, 0.5], [0.07, 0.62], [0.07, 0.95], [0.2, 1]], 32), F.brassMat(), scene); legs.push(g); } }
+    return (size, lines, base) => {
+      base = base || V(); const y = base.y - (lines - 1) * 1.25, w = size.w, wide = !ctx.portrait, k = rowScale(ctx, w);
+      while (racks.length < lines - 1) { const r = K.box(1, 0.05, 0.6, 'brass'); scene.add(r); racks.push(r); }
+      racks.forEach((r, i) => { r.visible = i < lines - 1; if (r.visible) { K.resize(r, w + 0.3, 0.05, 0.62); r.position.set(base.x, base.y - i * 1.25 - 0.49, base.z); } });
+      ctx.film.minW = wide && !o.hang ? w + (o.legs == null ? 3.7 : 5.6) : 0;
+      if (o.hang) { K.resize(top, w + 0.5, 0.14, 0.8); top.position.set(base.x, y - 0.535, base.z); legs.forEach((l, i) => l.position.set(base.x + (i ? 1 : -1) * (w / 2 + 0.15), y + 4, base.z - 0.3)); return; }
+      if (o.legs == null) { top.position.set(base.x, y, base.z); ctx.film.back = V(base.x, y - 0.462, base.z - 1.9); }
+      else { const ex = wide ? 1.7 : 0; K.resize(top, w + 1.1 + ex, 0.26, 1.7); top.position.set(base.x - ex / 2, y - 0.6, base.z - 0.1); legs.forEach((l, i) => { const h = y - 0.73 - o.legs; l.scale.set(1, h, 1); l.position.set(base.x + (i ? w / 2 + 0.1 : -w / 2 - 0.1 - ex * 0.8), o.legs, base.z - 0.2); }); }
+      const deck = o.legs == null ? y - 0.462 : y - 0.47;
+      if (o.noCast); else if (wide) co.at(base.x - w / 2 - 0.62 * k - 0.1, deck, base.z - (o.legs == null ? 0.75 : 0.3), 1.03 * (o.legs == null ? k : Math.min(k, 1.2)), 0.5); else co.at(base.x - w / 2 + 0.62, deck, base.z - 1.1, 0.9 + (lines - 1) * 0.36, 0.45);
+      small.forEach((g, i) => { g.visible = wide || i === 0; const s = wide ? k : 0.95; g.scale.setScalar(s); if (wide) g.position.set(i ? base.x + w / 2 - 0.9 * k : base.x + w / 2 + 0.62 * k, deck, base.z - (i ? 1.15 : 0.45)); else g.position.set(base.x + w / 2 - 0.6, deck, base.z - 1.15); g.rotation.y = i ? 0.25 : -0.3; });
+    };
+  }
+
+  // light falling from a lamp: bright at the top, gone at the bottom
+  const beamMat = (T, a) => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, uniforms: { uA: { value: a } }, vertexShader: 'varying float y;varying vec3 n;varying vec3 e;void main(){y=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float uA;varying float y;varying vec3 n;varying vec3 e;void main(){float k=abs(dot(normalize(n),normalize(e)));gl_FragColor=vec4(vec3(1.,.8,.5)*uA*y*k*k,1.);}' });
+
+  // the sculpted person or cat in place of the simple figure; f(model) once it is loaded
+  function sculpted(ctx, name, group, f) {
+    if (!ctx.film) return;
+    group.children.slice().forEach(c => { c.visible = false; });
+    ctx.film.extras().then(m => { if (!group.parent) return; group.add(m[name]); m[name].traverse(o => { if (o.isMesh) o.castShadow = true; }); if (f) f(m); }).catch(e => console.warn(name + ' model not loaded', e));
+  }
+
   function cafeScene(ctx, cfg) {
-    const K = kit(ctx), T = K.T, F = window.FILM, R = ctx.renderer, scene = ctx.scene, gl = !!R.getContext, host = ctx.host, lite = !!ctx.phone;
-    // film light needs real tone mapping and soft shadows; both are put back for the painted lessons in dispose()
-    const old = { e: R.outputEncoding, t: R.toneMapping, x: R.toneMappingExposure, s: R.shadowMap.type, p: gl ? R.getPixelRatio() : 1 };
-    R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.ACESFilmicToneMapping; R.shadowMap.type = T.PCFSoftShadowMap; host.classList.add('film'); if (gl && old.p > 1.6) R.setPixelRatio(1.6);
-    scene.userData.noFloor = true; scene.children.forEach(o => { if (o.isLight) o.visible = false; });
-    const isDark = () => ctx.colors.bg.getHSL({}).l < 0.3, V = K.V;
-    const view = new T.Mesh(new T.PlaneGeometry(29, 20.7), new T.MeshBasicMaterial({ toneMapped: false })); view.position.set(1, 2.0, -11); scene.add(view);
-    const sun = new T.DirectionalLight(0xffffff, 1), rim = new T.DirectionalLight(0xffffff, 1), fill = new T.HemisphereLight(0xffffff, 0xffffff, 0.2);
-    sun.position.set(-6.2, 6.6, 4.4); rim.position.set(6, 4.2, -6); sun.castShadow = true; sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048); sun.shadow.radius = lite ? 2.5 : 4; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.018;
-    Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 4.6, bottom: -4, near: 1, far: 20 }); scene.add(sun, rim, fill);
-    const glow = F.glowTex(), power = { v: 1, h: 0.4, e: 1 }; let env = null;
-    function mood() { // golden hour in light mode, blue evening with the lamp doing the work in dark mode
-      const d = isDark(), c = F.lin;
-      if (view.material.map) view.material.map.dispose(); view.material.map = F.street(d, lite); view.material.needsUpdate = true;
-      if (gl) { if (env) env.dispose(); env = F.room(R, d); scene.environment = env.texture; }
-      sun.color.copy(c(d ? '#8fa8e8' : '#ffdcae')); sun.intensity = d ? 0.62 : 2.1; rim.color.copy(c(d ? '#ff9a5c' : '#ffc07a')); rim.intensity = d ? 1.5 : 2.4;
-      fill.color.copy(c(d ? '#6d82c4' : '#bcd6ea')); fill.groundColor.copy(c('#a0643a')); fill.intensity = d ? 0.22 : 0.3;
-      power.v = d ? 3.6 : 1.5; power.h = d ? 0.62 : 0.36; power.e = d ? 1.5 : 0.9; R.toneMappingExposure = d ? 1.02 : 0.74;
-    }
-    mood(); ctx.onTheme(mood);
+    const K = kit(ctx), T = K.T, F = window.FILM, L0 = ctx.film, scene = ctx.scene, V = K.V;
+    scene.userData.noFloor = true; scene.userData.noTap = true; if (L0) L0.back = V(0, -0.462, -1.9);
+    const glow = F.glowTex(), power = L0 ? L0.power : { v: 1, h: 0.4, e: 1 };
     scene.add(F.counter()); const aw = F.awning(); scene.add(aw);
     const S = stageRow(ctx, K, { pos: K.V(0, 0, 0.35) });
     // lamp over position 2: hangs from the top of its cord so it can swing
@@ -429,15 +508,9 @@
     const DN = 22, dust = new T.BufferGeometry(), dp = new Float32Array(DN * 3); dust.setAttribute('position', new T.BufferAttribute(dp, 3));
     const motes = new T.Points(dust, new T.PointsMaterial({ color: '#fff0c0', map: glow, blending: T.AdditiveBlending, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false })); motes.frustumCulled = false; lamp.add(motes); scene.add(lampTop);
     // Akoo on a brass perch, tomorrow's coffee and something to go with it
-    const ak = new T.Group(), b = bird(ctx, K), bar = F.perch(); bar.position.set(0, 0.88, 0.05); bar.rotation.y = 0.2; ak.add(bar); b.position.y = 1.755; b.rotation.y = 0.5; ak.add(b); scene.add(ak);
-    const cup = F.cup(glow), cof = cup.userData.tilt, stand = F.cakeStand(); scene.add(cup, stand); let model = null, gone = false;
-    const eye = new T.Vector3(), down = []; // loose feathers after a leap
-    F.load().then(buf => {
-      if (gone) return; model = F.akoo(buf, { lite }); b.userData.attach(model); model.croissant.position.set(0, 0.55, -0.12); model.croissant.rotation.y = 0.35; stand.add(model.croissant);
-      for (let i = 0; i < 7; i++) { const f = F.mesh(model.featherGeo, model.featherMat, scene); f.scale.set(0.1, 0.17, 0.1); f.visible = false; down.push({ f, t: 9, v: V(0, 0, 0), a: 0, s: 0 }); }
-      if (!ctx.reduce) K.after(0.9, () => { if (!b.userData.busy()) b.userData.hello(); });
-    }).catch(e => console.warn('Akoo model not loaded', e));
-    const shed = n => { b.getWorldPosition(eye); down.slice(0, n).forEach(q => { q.t = 0; q.a = Math.random() * 6; q.s = 0.7 + Math.random() * 0.6; q.f.visible = true; q.f.position.set(eye.x + (Math.random() - 0.5) * 0.9, eye.y + 0.1 + Math.random() * 0.6, eye.z + 0.45); q.v.set((Math.random() - 0.3) * 1.6, 1.2 + Math.random() * 1.2, 0.5 + Math.random() * 0.5); }); };
+    const co = company(ctx, K, { own: true }), ak = co.group, b = co.bird, shed = co.shed, eye = V();
+    const cup = F.cup(glow), cof = cup.userData.tilt, stand = F.cakeStand(); scene.add(cup, stand); 
+    co.ready(m => { m.croissant.position.set(0, 0.55, -0.12); m.croissant.rotation.y = 0.35; stand.add(m.croissant); });
     const sc = document.createElement('canvas'); sc.width = sc.height = 64; { const x = sc.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,250,240,.9)'); gr.addColorStop(0.5, 'rgba(255,250,240,.35)'); gr.addColorStop(1, 'rgba(255,250,240,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }
     const soft = new T.CanvasTexture(sc), puffs = [0, 1, 2, 3, 4, 5].map(() => { const p = new T.Sprite(new T.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); cup.add(p); return p; });
     const steam = t => puffs.forEach((p, i) => { const k = (t * 0.22 + i / 6) % 1, a = k * 6 + i * 0.4; p.position.set(Math.sin(a - t * 0.8) * (0.04 + k * 0.16), 0.34 + k * 1.05, 0.02); p.scale.set(0.26 + k * 0.38, 0.36 + k * 0.42, 1); p.material.rotation = Math.sin(a) * 0.5; p.material.opacity = 0.6 * Math.sin(Math.PI * Math.min(1, k * 1.05)) * (1 - k * 0.4); });
@@ -448,16 +521,6 @@
     function placeLamp() {
       lampTop.position.set(L.x.x, LY + CORD, 0.1); lampTop.rotation.z = L.th.x; beam.material.uniforms.uA.value = (power.v > 2 ? 0.2 : 0.13) * L.glow.x; lamp.userData.power(clamp(L.glow.x, 0.15, 1.9));
     }
-    // the engine keeps moving and measuring its own blocks; a lacquered block rides inside each one and is what you see
-    const make = F.blocks(), skins = {};
-    function dress() {
-      Object.keys(S.row.blocks).forEach(k => {
-        const q = S.b(k), id = q.word + '|' + q.role + '|' + q.width.toFixed(3); q.pivot.children.forEach(c => { if (!c.userData.film) c.visible = false; });
-        if (skins[k] && skins[k].userData.id === id && skins[k].parent === q.pivot) return;
-        if (skins[k]) { skins[k].parent && skins[k].parent.remove(skins[k]); skins[k].userData.free(); }
-        const m = skins[k] = make(q.word, q.role, q.width); m.userData.id = id; m.userData.film = true; q.pivot.add(m);
-      });
-    }
     const thud = (power, x) => { L.cup.kick(power * 0.5 * (x > 0 ? 1.2 : 0.6)); L.slosh.kick(power * 0.6); L.th.kick(power * 0.02 * (x < L.x.x ? 1 : -1)); };
     const st = Object.assign({}, cfg.state), out = K.readout(); let first = true, AY = 0, CY = 0, LY = 2.35;
     // position numbers under the words; the verb's is lit. xs: slot centres while a block is being dragged
@@ -467,7 +530,7 @@
       ctx.fit(w, wide ? 6.2 : w * 0.9, K.V(0, wide ? 1.35 : 1.42, 0), K.V(0, 0.2, 1));
       const vis = wide ? 6.2 : w / (ctx.host.clientWidth / ctx.host.clientHeight), top = (wide ? 1.35 : 1.42) + vis / 2;
       LY = wide ? 2.35 : 2.72; const p = S.at('V'); L.x.t = p.x; if (first || ctx.reduce) { L.x.x = p.x; L.x.v = 0; placeLamp(); } tag.pos.set(p.x + 1.95, 2.45, 0.1);
-      aw.position.set(0, top - 0.42, 0.9); dress(); const as = wide ? 1.03 : 0.88; ak.scale.setScalar(as); AY = -0.462 + 0.47 * as; ak.position.set(wide ? Math.max(-w / 2 - 0.72, 1.12 - 3.1 * ctx.host.clientWidth / ctx.host.clientHeight) : -w / 2 + 0.6, AY, wide ? -0.75 : -1.05);
+      aw.position.set(0, top - 0.42, 0.9); const as = wide ? 1.03 : 0.88; ak.scale.setScalar(as); AY = -0.462 + 0.47 * as; ak.position.set(wide ? Math.max(-w / 2 - 0.72, 1.12 - 3.1 * ctx.host.clientWidth / ctx.host.clientHeight) : -w / 2 + 0.6, AY, wide ? -0.75 : -1.05);
       const cs = wide ? 1.15 : 1; cup.scale.setScalar(cs); CY = -0.462 + 0.3 * cs; cup.position.set(w / 2 - (wide ? 0.55 : 0.75), CY, wide ? -0.45 : -0.75); stand.visible = wide; stand.position.set(w / 2 - 2.15, -0.462, -1.0);
       number(S.keys.filter(k => k !== 'p'));
       tag.set(d.tag); if (!first) { ctx.pop(S.b('V'), { quiet: true }); b.userData.yes(); cheer(); K.after(0.24, () => shed(5)); } first = false;
@@ -479,15 +542,12 @@
     function cheer() { if (!ctx.reduce) words().forEach((k, i) => K.after(0.42 + i * 0.075, () => { const q = S.b(k); if (q) q.st.v.y += 3.1; })); L.glow.kick(9); }
     const sets = cfg.chips.map(c => [c, K.chips(c.label, c.opts, st[c.key], v => { st[c.key] = v; render(); })]); render(); K.onPortrait(render);
     b.userData.onLand(p => { L.perch.kick(-p * 0.5); thud(p * 0.6, -3); });
-    let watch = null, held = null, seed = 0, slow = 0, seen = 0, step = 0;
+    let watch = null, held = null, seed = 0;
     ctx.onFrame((dt, t) => {
       if (ctx.reduce) return;
       steam(t);
       for (let i = 0; i < DN; i++) { const k = (t * (0.03 + (i % 5) * 0.008) + i * 0.37) % 1, a = i * 2.4 + t * 0.12, R2 = (0.25 + 0.55 * (1 - k)) * ((i * 0.618) % 1); dp[i * 3] = Math.cos(a) * R2; dp[i * 3 + 1] = -1.6 + k * 1.3; dp[i * 3 + 2] = Math.sin(a) * R2; } dust.attributes.position.needsUpdate = true;
       aw.userData.flutter(t);
-      down.forEach(q => { if (q.t > 4) { q.f.visible = false; return; } q.t += dt; const sway = Math.sin(q.t * 3.2 * q.s + q.a); q.v.multiplyScalar(Math.exp(-dt * 2.6)); q.v.y -= dt * 1.5; q.f.position.addScaledVector(q.v, dt); q.f.position.x += sway * dt * 0.42; if (q.f.position.y < -0.44) { q.f.position.y = -0.44; q.v.set(0, 0, 0); } else q.f.rotation.set(-1.1 + sway * 0.5, q.a + q.t * 0.7, sway * 0.7); q.f.scale.set(0.1, 0.17, 0.1).multiplyScalar(q.t > 3.4 ? Math.max(0.01, (4 - q.t) / 0.6) : 1); });
-      // slow device: first fewer pixels, then a lighter shadow and fewer feathers
-      if (gl && step < 3 && (seen += dt) > 2.5) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.026) { step++; seen = 0.5; slow = 0.016; if (step < 3) R.setPixelRatio(Math.max(1, R.getPixelRatio() * 0.75)); else { sun.shadow.mapSize.set(512, 512); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } if (model && !lite) model.g.traverse(o => { if (o.isInstancedMesh && o.count > 60) o.count = Math.round(o.count * 0.6); }); } } }
       const v0 = L.x.v; stepAll(Ls, dt); L.th.kick(-(L.x.v - v0) * 0.16); L.th.x = clamp(L.th.x, -0.3, 0.3); L.th.t = Math.sin(t * 0.8) * 0.012; placeLamp();
       cup.rotation.z = L.cup.x * 0.05; cup.position.y = CY + Math.abs(L.cup.x) * 0.03; cof.rotation.z = -L.slosh.x * 0.07; ak.position.y = AY + L.perch.x * 0.05;
       words().forEach(k => {
@@ -525,10 +585,7 @@
         K.announce(why.replace(/<[^>]+>/g, '')); out.innerHTML = out.innerHTML.replace(/<br>[\s\S]*$/, '') + '<br>' + why;
       },
     });
-    return { dispose() {
-      gone = true; drag.dispose(); host.classList.remove('film'); if (env) env.dispose();
-      R.outputEncoding = old.e; R.toneMapping = old.t; R.toneMappingExposure = old.x; R.shadowMap.type = old.s; if (gl && R.getPixelRatio() !== old.p) R.setPixelRatio(old.p);
-    } };
+    return { dispose: drag.dispose };
   }
 
   // Word blocks you can touch: a tap says the word, a sideways drag reorders the row. on.hear(key), on.hover(key or null), on.grab(key), on.slide(keys, slot centres, keys that moved), on.drop(keys); keys leave out the punctuation.
@@ -585,5 +642,5 @@
     return { dispose() { for (const k in L) el.removeEventListener(k, L[k]); el.style.cursor = ''; } };
   }
 
-  window.GK = { cafeScene, kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
+  window.GK = { rowFit, company, sculpted, beamMat, cafeScene, kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
 })();

@@ -155,5 +155,47 @@
     roots.forEach(r => walk(r, -1));
     let js = JSON.stringify(nodes); while (js.length % 4) js += ' '; const out = new Uint8Array(4 + js.length + off); new DataView(out.buffer).setUint32(0, js.length, true); for (let i = 0; i < js.length; i++) out[4 + i] = js.charCodeAt(i); let w = 4 + js.length; bufs.forEach(b => { out.set(b, w); w += b.length; }); return out;
   }
-  window.SCULPT = () => pack([akoo(), croissant()]);
+  const named = (n, o, x, y, z, par) => { o.name = n; o.position.set(x || 0, y || 0, z || 0); if (par) par.add(o); return o; };
+  const clay = (geo, par) => { const m = new T.Mesh(geo, null); m.userData.mat = 'skin'; if (par) par.add(m); return m; };
+
+  // a ginger tabby, walking along +x, paws at y = 0
+  function cat() {
+    seed = 11; const g = named('cat', new T.Group()), body = named('catBody', new T.Group(), 0, 0, 0, g), C = { o: lin('#e08a3c'), s: lin('#a8521c'), c: lin('#f8e6c8'), p: lin('#e79a90') };
+    const stripes = (p, n, k) => sstep(0.35, 0.75, Math.sin(p.x * 21 + Math.sin(p.z * 9) * 0.9 + (k || 0))) * sstep(-0.35, 0.25, n.y);
+    const legs = [[0.29, 0.13], [0.27, -0.13], [-0.3, 0.14], [-0.27, -0.14]].map(([x, z]) => tube([V(x, 0.4, z * 0.9), V(x + (x > 0 ? 0.01 : -0.03), 0.22, z), V(x + 0.01, 0.07, z)], [0.12, 0.085, 0.075]));
+    const fb = p => { let d = smin(egg(p, -0.02, 0.46, 0, 0.42, 0.23, 0.22), egg(p, 0.27, 0.5, 0, 0.21, 0.25, 0.2), 0.14); d = smin(d, egg(p, -0.28, 0.45, 0, 0.23, 0.26, 0.235), 0.14); legs.forEach((l, i) => { d = smin(d, l(p), 0.07); }); [[0.33, 0.13], [0.31, -0.13], [-0.26, 0.14], [-0.23, -0.14]].forEach(([x, z]) => { d = smin(d, egg(p, x, 0.055, z, 0.105, 0.06, 0.08), 0.03); }); return smin(d, egg(p, 0.42, 0.66, 0, 0.14, 0.17, 0.15), 0.12); };
+    const coat = (p, n, c) => { c.copy(C.o).lerp(C.s, stripes(p, n) * 0.85); c.lerp(C.c, Math.max(sstep(0.12, 0.05, p.y), sstep(-0.25, -0.7, n.y) * 0.8, sstep(0.3, 0.42, p.x) * sstep(0.62, 0.5, p.y) * sstep(0.14, 0.05, Math.abs(p.z)))); };
+    clay(sculpt(fb, [-0.62, -0.03, -0.36], [0.68, 0.92, 0.36], 0.028, coat), body);
+    const fur = (f, ctr, rad, n, paint, l, w, flow, keep) => plume(scatter(f, ctr, rad, n, keep || (() => true)).map(q => { const c = new T.Color(); paint(q.p, q.n, c); const j = rnd(0.86, 1.14); c.r *= j; c.g *= j; c.b *= j; return { p: q.p, n: q.n, f: flow(q), l: l * rnd(0.8, 1.25), w, c, lift: 0.3 }; }), 'fine');
+    body.add(fur(fb, V(0, 0.42, 0), 0.9, 3000, coat, 0.075, 0.03, () => V(-1, -0.25, 0), q => q.p.y > 0.12));
+    const h = named('catHead', new T.Group(), 0.5, 0.82, 0, g), ears = [1, -1].map(k => tube([V(-0.03, 0.1, 0.15 * k), V(-0.02, 0.24, 0.185 * k), V(-0.03, 0.37, 0.2 * k)], [0.125, 0.075, 0.012]));
+    const fh = p => { let d = smin(egg(p, 0, 0, 0, 0.24, 0.235, 0.285), egg(p, 0.09, -0.08, 0.1, 0.13, 0.11, 0.13), 0.08); d = smin(d, egg(p, 0.09, -0.08, -0.1, 0.13, 0.11, 0.13), 0.08); d = smin(d, egg(p, 0.2, -0.075, 0.045, 0.085, 0.065, 0.07), 0.05); d = smin(d, egg(p, 0.2, -0.075, -0.045, 0.085, 0.065, 0.07), 0.05); ears.forEach(e => { d = smin(d, e(p), 0.05); }); [1, -1].forEach(k => { d = Math.max(d, -ball(p, -0.035 + 0.13, 0.29, 0.2 * k, 0.105)); d = -smin(-d, ball(p, 0.205, 0.045, 0.115 * k, 0.062), 0.03); }); return d; };
+    const face = (p, n, c) => { c.copy(C.o).lerp(C.s, sstep(0.3, 0.8, Math.sin(p.z * 34 + 1.57)) * sstep(0.1, 0.18, p.y) * sstep(0.26, 0.2, p.y) * 0.85 + sstep(0.35, 0.8, Math.sin(p.y * 40)) * sstep(0.2, 0.26, Math.abs(p.z)) * 0.6); c.lerp(C.c, Math.max(sstep(0.13, 0.19, p.x) * sstep(-0.01, -0.05, p.y), sstep(-0.12, -0.18, p.y))); if (p.y > 0.16 && n.x > 0.35 && Math.abs(p.z) > 0.11) c.lerp(C.p, 0.75); };
+    clay(sculpt(fh, [-0.34, -0.32, -0.42], [0.4, 0.46, 0.42], 0.022, face), h);
+    h.add(fur(fh, V(0, 0, 0), 0.7, 2400, face, 0.055, 0.024, q => V(-0.5, q.p.y > 0 ? 0.5 : -0.6, Math.sign(q.p.z) * 0.8), q => q.p.x < 0.2 && q.p.y < 0.2 && Math.hypot(q.p.x - 0.2, q.p.y - 0.045, Math.abs(q.p.z) - 0.115) > 0.1));
+    const t = named('catTail', new T.Group(), -0.46, 0.55, 0, g), ft = tube([V(0.06, -0.04, 0), V(-0.14, 0.05, 0), V(-0.27, 0.26, 0), V(-0.25, 0.48, 0), V(-0.14, 0.6, 0)], [0.07, 0.075, 0.075, 0.07, 0.045], 1, 26), tc = (p, n, c) => { c.copy(C.o).lerp(C.s, sstep(0.2, 0.7, Math.sin(p.y * 38)) * 0.85); c.lerp(C.c, sstep(0.52, 0.6, p.y)); };
+    clay(sculpt(ft, [-0.42, -0.18, -0.14], [0.2, 0.74, 0.14], 0.024, tc), t);
+    { const cv = new T.CatmullRomCurve3([V(0.0, -0.02, 0), V(-0.14, 0.05, 0), V(-0.27, 0.26, 0), V(-0.25, 0.48, 0), V(-0.14, 0.6, 0)]), L = []; for (let i = 0; i < 1100; i++) { const u = rnd(0, 1), a = rnd(0, 6.283), q = cv.getPoint(u), d = cv.getTangent(u), e = V(-d.y, d.x, 0), n = e.multiplyScalar(Math.cos(a)).add(V(0, 0, Math.sin(a))), rr = u > 0.8 ? mix(0.07, 0.045, (u - 0.8) * 5) : 0.072, p = q.clone().addScaledVector(n, rr), c = new T.Color(); tc(p, n, c); L.push({ p, n, f: d, l: rnd(0.06, 0.1), w: 0.028, c, lift: 0.35 }); } t.add(plume(L, 'fine')); }
+    return g;
+  }
+
+  // a young person in a knitted jumper, facing +z, feet at y = 0
+  function person() {
+    seed = 5; const g = named('person', new T.Group()), C = { knit: lin('#3a63b4'), rib: lin('#27478a'), jean: lin('#2c3140'), shoe: lin('#d8912a'), sole: lin('#f4ead6'), skin: lin('#8a5233'), blush: lin('#a4553c'), lip: lin('#6e2f2a'), hair: lin('#1b1210') };
+    const arms = [1, -1].map(k => tube([V(0.25 * k, 1.42, 0), V(0.42 * k, 1.24, 0.01), V(0.46 * k, 1.06, 0.13), V(0.4 * k, 0.99, 0.36)], [0.12, 0.115, 0.105, 0.088]));
+    const ft = p => { let d = smin(egg(p, 0, 1.28, 0, 0.31, 0.33, 0.24), egg(p, 0, 1.0, 0.01, 0.31, 0.24, 0.255), 0.16); d = Math.max(d, 0.84 - p.y); arms.forEach(a => { d = smin(d, a(p), 0.07); }); d = smin(d, Math.hypot(Math.hypot(p.x, p.z) - 0.13, p.y - 1.6) - 0.05, 0.05); return d + Math.sin(p.x * 70) * Math.sin(p.y * 62) * 0.0028; };
+    clay(sculpt(ft, [-0.64, 0.78, -0.36], [0.64, 1.72, 0.52], 0.026, (p, n, c) => { c.copy(C.knit).lerp(C.rib, Math.max(sstep(0.93, 0.89, p.y), sstep(1.55, 1.58, p.y), sstep(0.3, 0.33, p.z) * (Math.abs(p.x) > 0.3 ? 1 : 0))); const b = Math.abs(p.y - 1.27); if (Math.abs(p.x) < 0.33) c.lerp(C.sole, sstep(0.05, 0.035, b)); }), named('pTorso', new T.Group(), 0, 0, 0, g));
+    const legs = [1, -1].map(k => tube([V(0.14 * k, 0.94, 0), V(0.16 * k, 0.5, 0.01), V(0.17 * k, 0.14, 0)], [0.17, 0.135, 0.12]));
+    const fl = p => { let d = smin(legs[0](p), legs[1](p), 0.06); d = Math.max(d, 0.13 - p.y); [1, -1].forEach(k => { d = Math.min(d, Math.max(smin(egg(p, 0.175 * k, 0.1, 0.02, 0.12, 0.11, 0.15), egg(p, 0.185 * k, 0.085, 0.15, 0.125, 0.09, 0.15), 0.08), -p.y)); }); return d; };
+    clay(sculpt(fl, [-0.4, -0.04, -0.3], [0.4, 1.02, 0.38], 0.026, (p, n, c) => { if (p.y > 0.2) c.copy(C.jean); else if (p.y < 0.045) c.copy(C.sole); else c.copy(C.shoe).lerp(C.jean, sstep(0.17, 0.2, p.y)); }), g);
+    [1, -1].forEach((k, i) => { const h = named('pHand' + i, new T.Group(), 0.4 * k, 0.99, 0.42, g), th = tube([V(-0.03 * k, 0.03, 0.02), V(-0.08 * k, 0.075, 0.07)], [0.04, 0.03]); clay(sculpt(p => smin(smin(egg(p, 0, 0, 0.02, 0.075, 0.062, 0.1), egg(p, 0, -0.02, 0.09, 0.066, 0.045, 0.07), 0.04), th(p), 0.03), [-0.16, -0.14, -0.14], [0.16, 0.16, 0.22], 0.018, (p, n, c) => { c.copy(C.skin).lerp(C.blush, sstep(0, -0.05, p.y) * 0.5); }), h); });
+    const h = named('pHead', new T.Group(), 0, 1.6, 0, g), nk = tube([V(0, -0.08, 0), V(0, 0.14, 0.01)], [0.115, 0.12]);
+    const fh = p => { let d = smin(egg(p, 0, 0.42, 0, 0.345, 0.36, 0.325), egg(p, 0, 0.24, 0.07, 0.25, 0.19, 0.24), 0.12); [1, -1].forEach(k => { d = smin(d, egg(p, 0.17 * k, 0.27, 0.19, 0.12, 0.1, 0.1), 0.07); d = smin(d, egg(p, 0.355 * k, 0.36, -0.01, 0.045, 0.085, 0.06), 0.03); }); d = smin(d, nk(p), 0.06); d = smin(d, egg(p, 0, 0.335, 0.335, 0.055, 0.048, 0.055), 0.035); [1, -1].forEach(k => { d = -smin(-d, ball(p, 0.13 * k, 0.43, 0.318, 0.075), 0.03); }); const sm = Math.hypot(p.y - (0.195 + p.x * p.x * 2.2), (p.z - 0.31) * 0.5) - 0.012; if (Math.abs(p.x) < 0.1) d = -smin(-d, sm, 0.015); return d; };
+    clay(sculpt(fh, [-0.46, -0.12, -0.42], [0.46, 0.86, 0.5], 0.024, (p, n, c) => { c.copy(C.skin); [1, -1].forEach(k => c.lerp(C.blush, sstep(0.13, 0.03, Math.hypot(p.x - 0.2 * k, p.y - 0.29, (p.z - 0.27) * 0.6)) * 0.75)); c.lerp(C.blush, sstep(0.07, 0.03, Math.hypot(p.x, p.y - 0.33, p.z - 0.38)) * 0.5); if (p.z > 0.2 && Math.abs(p.x) < 0.11) c.lerp(C.lip, sstep(0.024, 0.01, Math.abs(p.y - (0.195 + p.x * p.x * 2.2)))); }), h);
+    const curl = (p, k) => Math.sin(p.x * k + Math.sin(p.y * k * 0.7)) * Math.sin(p.y * k * 1.05 + 1) * Math.sin(p.z * k + Math.sin(p.x * k * 0.6)), fr = p => { let d = smin(egg(p, 0, 0.6, -0.05, 0.44, 0.35, 0.4), egg(p, 0, 0.4, -0.16, 0.39, 0.3, 0.3), 0.1); d = -smin(-d, egg(p, 0, 0.27, 0.36, 0.33, 0.375, 0.33), 0.05); return d - curl(p, 34) * 0.022 - curl(p, 17) * 0.014; };
+    clay(sculpt(fr, [-0.56, 0, -0.56], [0.56, 1.06, 0.48], 0.022, (p, n, c) => { c.copy(C.hair).multiplyScalar(1 + sstep(-0.3, 0.8, curl(p, 34)) * 1.1); }), h);
+    [1, -1].forEach(k => { const b = tube([V(0.075 * k, 0.545, 0.335), V(0.135 * k, 0.572, 0.318), V(0.2 * k, 0.55, 0.272)], [0.017, 0.021, 0.011]); clay(sculpt(b, [Math.min(0.03 * k, 0.24 * k), 0.5, 0.22], [Math.max(0.03 * k, 0.24 * k), 0.62, 0.38], 0.012, (p, n, c) => c.copy(C.hair)), h); });
+    return g;
+  }
+  window.SCULPT = { akoo: () => pack([akoo(), croissant()]), cast: () => pack([cat(), person()]) };
 })();

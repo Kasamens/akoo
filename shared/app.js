@@ -83,17 +83,22 @@
     ink: '--ink', shade: '--shade', brass: '--brass', copper: '--copper', wood: '--wood', paper: '--paper',
     subj: '--subj', verb: '--verb', verb2: '--verb2', obj: '--obj', conn: '--conn', skyTop: '--sky-top', skyLow: '--sky-low',
   };
-  function readColors() { for (const k in TOKENS) colors[k] = new THREE.Color(css(TOKENS[k]) || '#888'); }
+  // a course with AKOO.film uses the film look (shared/film.js): real materials and light instead of ink and paint
+  const useFilm = !!(window.AKOO && window.AKOO.film && window.FILM && renderer.getContext);
+  function readColors() { for (const k in TOKENS) { colors[k] = new THREE.Color(css(TOKENS[k]) || '#888'); if (useFilm) colors[k].convertSRGBToLinear(); } }
   readColors();
+  const FILM = useFilm ? window.FILM.engine({ renderer, phone, colors, host }) : null;
+  let cast = null; // the film Akoo sharing the scene (set by shared/kit.js): reacts to pops and speaks along
 
   let frameFns = [], themeFns = [], tags = [], anims = [], current = null, fitBox = null;
   let W = 1, H = 1;
   const camBase = new THREE.Vector3();
 
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // crisp edges suit cel shading
-  const SUN = new THREE.Vector3(0.62, 0.78, 0.3).normalize(); // near the toon shader's light, a little lower so shadows read
+  renderer.shadowMap.enabled = true; if (!FILM) renderer.shadowMap.type = THREE.PCFShadowMap; // crisp edges suit cel shading
+  const SUN = FILM ? FILM.sunDir : new THREE.Vector3(0.62, 0.78, 0.3).normalize(); // near the toon shader's light, a little lower so shadows read
   let key = null, ground = null;
-  function addLights(s) {
+  function addLights(s, id) {
+    if (FILM) { key = FILM.enter(s, id); ground = makeGround(); s.add(ground.root); return; }
     s.add(new THREE.HemisphereLight(0xffffff, 0x445566, 0.85));
     key = new THREE.DirectionalLight(0xffffff, 0.75); key.position.set(4, 10, 6);
     key.castShadow = true;
@@ -191,6 +196,7 @@
   let tracked = []; // materials that follow theme tokens
   const resolve = c => (typeof c === 'string' && colors[c]) ? colors[c].clone() : new THREE.Color(c);
   function toon(color) {
+    if (FILM) return FILM.material(color);
     const m = new THREE.ShaderMaterial({
       uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), {
         uColor: { value: resolve(color) }, uShade: { value: colors.shade.clone() }, uWarm: { value: colors.warm.clone() },
@@ -216,6 +222,7 @@
   }
   function solid(geometry, color, opts) {
     opts = opts || {};
+    if (FILM) return FILM.solid(geometry, color, opts);
     const mesh = new THREE.Mesh(geometry, toon(color));
     if (opts.ink !== false) {
       const hull = new THREE.Mesh(geometry, inkMat(geometry, opts.ink));
@@ -225,8 +232,10 @@
     return mesh;
   }
   function retheme() {
+    if (FILM) FILM.theme();
     tracked.forEach(m => {
       if (m.userData.toon) {
+        if (m.userData.film) return;
         if (m.userData.key) m.uniforms.uColor.value.copy(colors[m.userData.key]);
         m.uniforms.uShade.value.copy(colors.shade); m.uniforms.uWarm.value.copy(colors.warm);
       } else if (m.userData.ink) m.uniforms.uInk.value.copy(colors.ink);
@@ -258,6 +267,7 @@
   }
   function makeGround() {
     const root = new THREE.Group(); root.visible = false;
+    if (FILM) { const t = FILM.floor(); root.add(t); root.userData.back = t.userData.back; const off = { scale: { setScalar() {} } }; return { root, floor: off, shadow: off, fm: { uniforms: { uFade: {} } }, cur: null, tgt: null, frames: 0 }; }
     const fm = new THREE.ShaderMaterial({
       uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uInk: { value: new THREE.Color() }, uFade: { value: 1 } },
       vertexShader: FLOOR_V, fragmentShader: FLOOR_F, transparent: true, depthWrite: false,
@@ -287,7 +297,7 @@
     });
     if (gbox.isEmpty()) { ground.tgt = null; return; }
     const c = gbox.getCenter(new THREE.Vector3()), sz = gbox.getSize(new THREE.Vector3());
-    ground.tgt = { x: c.x, y: gbox.min.y - 0.02, z: c.z, r: Math.min(40, Math.max(sz.x, sz.z) * 0.5 + 1.3), h: sz.y };
+    ground.tgt = { x: c.x, y: gbox.min.y - 0.02, z: c.z, r: Math.max(FILM ? 5.5 : 0, Math.min(40, Math.max(sz.x, sz.z) * 0.5 + 1.3)), h: sz.y };
   }
   function tickGround(dt, snap) {
     if (!ground) return;
@@ -310,7 +320,7 @@
   // a lesson opens: ink draws on, paint follows left to right, the tabletop fades up, letters last
   function intro() {
     tickGround(0, true);
-    if (reduce || gbox.isEmpty()) { REVEAL.value = 9; ground.fm.uniforms.uFade.value = 1; return; }
+    if (FILM || reduce || gbox.isEmpty()) { REVEAL.value = 9; ground.fm.uniforms.uFade.value = 1; return; }
     RX.value.set(gbox.min.x, gbox.max.x);
     REVEAL.value = -0.5; ground.fm.uniforms.uFade.value = 0;
     const faces = new Set();
@@ -361,7 +371,7 @@
     const tex = new THREE.CanvasTexture(canvas);
     tex.anisotropy = 4; tex.minFilter = THREE.LinearFilter;
     const faceMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false });
-    let box = null, face = null, trim = null;
+    let box = null, face = null, trim = null, film = null;
     const api = { group, pivot, word: null, role: null, width: 1, mesh: null };
     function paint() {
       g2.font = FONT;
@@ -384,6 +394,11 @@
       api.word = w; if (r) api.role = r;
       const fw = paint();
       const bw = Math.max(0.8, fw + 0.2);
+      if (FILM) {
+        if (film) { pivot.remove(film); film.userData.free(); }
+        api.width = bw; film = FILM.block(w, api.role, bw); pivot.add(film); box = api.mesh = film.userData.body;
+        return api;
+      }
       if (!box || Math.abs(bw - api.width) > 1e-3) {
         api.width = bw;
         if (box) { pivot.remove(box); box.geometry.dispose(); }
@@ -489,6 +504,18 @@
       return;
     }
     if (o.quiet) return; // the scene does its own reaction; only the tally counts
+    if (FILM) { // the block hops and lands with weight, and Akoo reacts
+      const y0 = obj.userData.y0 != null ? obj.userData.y0 : (obj.userData.y0 = obj.position.y), c0 = obj.userData.s0 || (obj.userData.s0 = obj.scale.clone()), isBlock = !!target.pivot, mt = target.mesh && target.mesh.material;
+      anims.push({ t: 0, d: 0.75, f: k => {
+        const a = k < 0.14 ? -0.16 * Math.sin(k / 0.14 * Math.PI / 2) : k < 0.56 ? 0.13 * Math.sin((k - 0.14) / 0.42 * Math.PI) - 0.16 * Math.max(0, 1 - (k - 0.14) / 0.08) : -0.15 * Math.exp(-(k - 0.56) * 11) * Math.cos((k - 0.56) * 30);
+        const up = k > 0.14 && k < 0.56 ? Math.sin((k - 0.14) / 0.42 * Math.PI) : 0;
+        obj.scale.set(c0.x * (1 - a * 0.55), c0.y * (1 + a), c0.z * (1 - a * 0.55)); if (isBlock) obj.position.y = y0 + up * 0.34 + (a < 0 ? a * 0.38 : 0);
+        if (mt && mt.uniforms) mt.uniforms.uEmit.value = 0.35 * Math.sin(Math.min(1, k * 1.4) * Math.PI);
+        if (k >= 1) { obj.scale.copy(c0); if (isBlock) obj.position.y = y0; }
+      } });
+      const wp = new THREE.Vector3(); obj.getWorldPosition(wp); if (cast) cast.react(wp);
+      return;
+    }
     const s0 = obj.scale.clone();
     anims.push({ t: 0, d: 0.42, f: k => {
       const q = SMOOTH ? k : Math.floor(k * 10) / 10;
@@ -533,6 +560,7 @@
   // painted sky sphere + drifting motes
   function backdrop(o) {
     o = o || {};
+    if (FILM) return {}; // the place behind the scene comes with the light
     const m = new THREE.ShaderMaterial({
       uniforms: { uTop: { value: colors.skyTop.clone() }, uLow: { value: colors.skyLow.clone() }, uGlow: { value: colors.warm.clone() } },
       vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
@@ -595,6 +623,7 @@
     else window.speechSynthesis.onvoiceschanged = pickVoice;
   }
   function say(text) {
+    if (cast) cast.say(text);
     if (!deVoice) return false;
     const s = window.speechSynthesis; s.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -702,21 +731,32 @@
     get scene() { return scene; },
     onFrame: f => frameFns.push(f),
     onTheme: f => themeFns.push(f),
-    fit(w, h, target, dir) { fitBox = { w, h, target: target || new THREE.Vector3(), dir }; fitCamera(); },
+    fit(w, h, target, dir) { if (FILM) w = Math.max(w, FILM.minW); fitBox = { w, h, target: target || new THREE.Vector3(), dir }; fitCamera(); },
     tag(html) { const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = html; host.appendChild(el); tags.push(el); return el; },
     place(el, vec) {
       v.copy(vec).project(camera);
       const hidden = v.z > 1;
       // keep the label inside the stage: tags are centred on their point, so clamp by half their width
-      const half = el.offsetWidth / 2 + 8, x = (v.x + 1) / 2 * W;
+      const half = el.offsetWidth / 2 + 8; let x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+      // a big plate never sits on Akoo's face: it slides to the free side, or goes above
+      const f = FILM && !hidden && cast && cast.face && /\b(q|plate)\b/.test(el.className) ? cast.face() : null;
+      if (f) {
+        const s = v.copy(f.p).project(camera), fx = (s.x + 1) / 2 * W, fy = (1 - s.y) / 2 * H, r = f.r * camera.projectionMatrix.elements[5] * H / 2 / f.p.distanceTo(camera.position), hh = el.offsetHeight / 2 + 4, x0 = half * 2 < W ? Math.min(Math.max(x, half), W - half) : x;
+        if (Math.abs(x0 - fx) < half + r && Math.abs(y - fy) < hh + r) {
+          const right = fx + r + half, left = fx - r - half;
+          if (x0 >= fx && right + half <= W) x = right; else if (x0 < fx && left >= half) x = left; else if (right + half <= W) x = right; else if (left >= half) x = left; else y = Math.max(hh, fy - r - hh);
+        }
+      }
       el.style.left = (half * 2 < W ? Math.min(Math.max(x, half), W - half) : x) + 'px';
-      el.style.top = ((1 - v.y) / 2 * H) + 'px';
+      el.style.top = y + 'px';
       el.style.visibility = hidden ? 'hidden' : '';
     },
     twos: t => SMOOTH ? t : Math.floor(t * 12) / 12,
     smooth: SMOOTH,
     toon, solid, wordBlock, words, pop, backdrop, say, quiz,
-    get portrait() { return W / H < 1.05; },
+    film: FILM, soft: g => FILM ? FILM.soft(g) : g, blocks: live,
+    get cast() { return cast; }, set cast(c) { cast = c; },
+    get portrait() { return W / H < (FILM ? 1.3 : 1.05); },
   };
 
   function disposeScene(s) {
@@ -726,13 +766,13 @@
     });
   }
 
-  function unmount() {
+  function unmount(next) {
     if (current && current.handle && current.handle.dispose) { try { current.handle.dispose(); } catch (e) { console.error(e); } }
-    frameFns = []; themeFns = []; anims = []; tracked = []; live.length = 0;
+    frameFns = []; themeFns = []; anims = []; tracked = []; live.length = 0; cast = null;
     tags.forEach(t => t.remove()); tags = [];
     controls.innerHTML = '';
     disposeScene(scene);
-    scene = new THREE.Scene(); addLights(scene);
+    scene = new THREE.Scene(); addLights(scene, next);
     fitBox = null; REVEAL.value = 9;
     camera.position.set(0, 4, 12); camera.lookAt(0, 0, 0);
   }
@@ -830,13 +870,13 @@
     if (!s) return;
     if (remount && current && current.s === s) {
       // only the 3D stage and controls are rebuilt; the explainer and quiz progress stay as they are
-      unmount(); current = { s };
+      unmount(s.id); current = { s };
       resize();
       try { current.handle = s.mount(ctx) || {}; } catch (e) { console.error(e); }
       resize(); tickGround(0, true);
       return;
     }
-    unmount();
+    unmount(s.id);
     current = { s };
     document.title = `${s.title} · Akoo${CFG.name ? ' ' + CFG.name : ''}`;
     document.getElementById('day').textContent = s.day ? `Week ${s.day} · ${WEEKS[s.week] || ""}` : WEEKS[s.week];
@@ -913,6 +953,7 @@
       camera.lookAt(fitBox.target);
     }
     tickGround(dt, false);
+    if (FILM) FILM.frame(camera, dt, ground && ground.root.visible ? ground.root : null);
     if (seen.stage) renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }

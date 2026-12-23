@@ -107,12 +107,12 @@
       const subM = [0, 1, 2].map(() => K.at(K.sph(0.2, 'conn'), 0, -2.4, 0.15));
       const mainM = [0, 1, 2].map(() => K.at(K.sph(0.2, 'verb'), 0, -2.4, 0.15));
       const span = K.at(K.box(2.4, 0.16, 0.3, 'conn'), -3.5, -2.4, 0.1);
-      const tSub = K.tag('Nebensatz', K.V(0, 0.45, 0)), tMain = K.tag('Hauptsatz', K.V(0, 0.45, 0));
+      const tSub = K.tag('Nebensatz', K.V(0, 0.45, 0)), tMain = K.tag('Hauptsatz', K.V(0, ctx.film ? 1.0 : 0.45, 0));
       tSub.obj = subM[0]; tMain.obj = mainM[0];
       const goal = new Map();
       [...subM, ...mainM, span].forEach(m => goal.set(m, { x: m.position.x, s: 1 }));
-      const S = stageRow(ctx, K, { pos: K.V(0, 1.2, 0) });
-      const fitBench = bench(ctx, K);
+      const S = stageRow(ctx, K, { pos: K.V(0, 1.2, 0), maxP: ctx.film ? 9.5 : 0 });
+      const fitBench = bench(ctx, K, { legs: -3.5 });
       let c = 'als', order = 'sub', first = true;
       const out = K.readout();
       function render() {
@@ -125,7 +125,7 @@
         const keys = order === 'sub' ? [...sub, 'c', 'mV', 'mS', ...rest, 'd'] : ['mS', 'mV', ...rest, 'c', ...sub, 'd'];
         const size = S.show(tokens, keys, { snap: first });
         fitBench(size, S.lines, K.V(0, 1.2, 0));
-        ctx.fit(Math.max(14.5, size.w + 2), 6.4 + size.h, K.V(0, -0.4 - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
+        ctx.fit(Math.max(14.5, size.w + 2), (ctx.film ? 8.8 : 6.4) + size.h, K.V(0, (ctx.film ? 0.35 : -0.4) - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
         // timeline
         const tl = D.tl;
         [...subM, ...mainM].forEach(m => { goal.get(m).s = 0; });
@@ -256,7 +256,7 @@
         }
         const size = S.show(tokens, keys, { snap: first, text, roles });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(11, size.w + 2), 4.2 + size.h, K.V(0, 0.6 - (S.lines - 1) * 0.62, 0), K.V(0, 0.3, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 0.5 }); else ctx.fit(Math.max(11, size.w + 2), 4.2 + size.h, K.V(0, 0.6 - (S.lines - 1) * 0.62, 0), K.V(0, 0.3, 1));
         caseTag.set(mode === 'rel' ? `${c} · ${g}` : 'zwei Sätze');
         link.hide();
         if (mode === 'rel') K.after(first ? 0 : 0.45, () => { if (mode === 'rel') link.set(S.at('N').add(K.V(0, 0.45, 0.3)), S.at('P').add(K.V(0, 0.45, 0.3)), 1.0); });
@@ -370,7 +370,7 @@
         const D = ZU[p], st = D.steps[i];
         const size = S.show(D.t, st.k, { snap, tight: st.tight });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(11, size.w + 2), 6 + size.h, K.V(0, 1.1 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 0.7 }); else ctx.fit(Math.max(11, size.w + 2), 6 + size.h, K.V(0, 1.1 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
         if (st.strike && !snap) { const at = S.at(st.strike); press.strike(at.x, at.y + 0.45, at.z); S.pop([st.strike], 0.25); }
         else if (!st.strike) { const at = S.at(st.k[Math.floor(st.k.length / 2)]); press.park(at.x, 3.4, 0); }
         if (st.pop && !snap) S.pop([st.pop]);
@@ -481,18 +481,19 @@
       [[-0.6, 0.75], [0.6, 0.75]].forEach(([x, y]) => { const m = new T.Mesh(new T.PlaneGeometry(0.4, 0.4), win[0].material); m.position.set(x, y, 1.02); dream.add(m); });
       const roof = ctx.solid(new T.ConeGeometry(1.95, 1.1, 4), 'copper'); roof.rotation.y = Math.PI / 4; house.add(roof);
       const tree = new T.Group(); K.at(K.cyl(0.08, 0.1, 0.8, 'wood', 8), 0, 0.4, 0, tree); K.at(K.sph(0.45, 'good'), 0, 1.05, 0, tree); tree.position.set(1.8, 0, 0.6); house.add(tree);
-      K.at(K.cyl(2.4, 2.5, 0.16, 'wood', 40), 0, -0.08, 0, house);
+      K.at(K.cyl(2.4, 2.5, 0.16, 'wood', 40), 0, -0.08, 0, house).visible = !ctx.film;
       house.position.set(0, -3.4, -0.5); ctx.scene.add(house);
+      if (ctx.film) { const F = window.FILM, hill = F.mesh(new T.SphereGeometry(4.6, 48, 24), F.paintMat('#7d9f48', { roughness: 0.95, clearcoat: 0 }), ctx.scene); hill.scale.set(1.25, 0.42, 0.8); hill.position.set(1.1, -1.5, -5.6); house.position.set(1.1, 0.42, -5.4); house.scale.setScalar(0.92); for (let i = 0; i < 9; i++) { const b = F.mesh(new T.IcosahedronGeometry(0.3 + (i % 3) * 0.1, 3), F.paintMat(i % 2 ? '#5f8a3f' : '#86a648', { roughness: 0.95, clearcoat: 0 }), ctx.scene), a = i * 0.7 + 0.3; b.position.set(1.1 + Math.cos(a) * 3.1, 0.2 - Math.abs(Math.cos(a)) * 0.5, -5.4 + Math.sin(a) * 1.4); } }
       const hs = { d: 0, td: 0 };
-      const S = stageRow(ctx, K, { pos: K.V(0, 1.3, 0.5) });
+      const S = stageRow(ctx, K, { pos: ctx.film ? K.V(0, 0, 0) : K.V(0, 1.3, 0.5) }), shelf = ctx.film ? bench(ctx, K, { bare: true }) : null;
       const modeTag = K.tag('', K.V(0, 2.8, 0), 'q');
       let sit = 'zeit', mode = 'real', first = true;
       const out = K.readout();
       function render() {
         const D = KII[sit], st = D[mode];
         const size = S.show(st.t, st.keys, { snap: first });
-        ctx.fit(Math.max(11, size.w + 2), 9 + size.h * 0.6, K.V(0, -0.6, 0), K.V(0, 0.22, 1));
-        modeTag.pos.set(0, 2.5, 0.5);
+        if (shelf) { shelf(size, S.lines); window.GK.rowFit(ctx, K, size, S.lines, { up: 1.3 }); } else ctx.fit(Math.max(11, size.w + 2), 9 + size.h * 0.6, K.V(0, -0.6, 0), K.V(0, 0.22, 1));
+        if (ctx.film) modeTag.pos.set(ctx.portrait ? 0 : -1.6, 1.5, 0.4); else modeTag.pos.set(0, 2.5, 0.5);
         modeTag.set(mode === 'real' ? 'Wirklichkeit' : 'Konjunktiv II');
         hs.td = (mode === 'konj' && D.dream) ? 1 : 0;
         if (!first && mode === 'konj') S.pop(st.pop || []);
@@ -591,7 +592,7 @@
       const fitBench = bench(ctx, K);
       // spotlight on the subject
       const cone = new T.Mesh(new T.ConeGeometry(1.1, 3.4, 24, 1, true), new T.MeshBasicMaterial({ color: ctx.colors.warm.clone(), transparent: true, opacity: 0.16, depthWrite: false, side: T.DoubleSide }));
-      cone.material.userData.key = 'warm'; cone.renderOrder = 3; ctx.scene.add(cone);
+      cone.material.userData.key = 'warm'; cone.renderOrder = 3; ctx.scene.add(cone); if (ctx.film) cone.material = window.GK.beamMat(T, 0.22);
       const lamp = K.cyl(0.25, 0.4, 0.4, 'brass', 16); ctx.scene.add(lamp);
       const spot = { x: 0, tx: 0 };
       const modeTag = K.tag('', K.V(0, 3.3, 0), 'q');
@@ -605,7 +606,7 @@
         else { keys = ['O', 'W', ...(agent ? ['A'] : []), 'P', 'd']; text = { O: D.O[1], A: D.A[1] }; roles = { O: 'subj', A: 'plain' }; }
         const size = S.show(tokens, keys, { snap: first, text, roles });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(10, size.w + 2), 5.2 + size.h, K.V(0, 1.0 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 0.6 }); else ctx.fit(Math.max(10, size.w + 2), 5.2 + size.h, K.V(0, 1.0 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
         spot.tx = S.at(voice === 'akt' ? 'A' : 'O').x;
         modeTag.set(voice === 'akt' ? 'Aktiv · wer macht es?' : 'Passiv · was passiert?');
         if (!first) S.pop(voice === 'akt' ? ['A', 'V'] : ['O', 'W', 'P']);
@@ -719,7 +720,7 @@
         else { keys = ['P', 'A', 'N', ...(D.E ? ['E'] : []), ...D.rest.map((_, i) => 'r' + i), 'd']; text = { A: D.gen }; }
         const size = S.show(tokens, keys, { snap: first, text, tight: ['E'], cap: mode !== 'nom' });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(10, size.w + 2), 6 + size.h, K.V(0, 1.1 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 0.7 }); else ctx.fit(Math.max(10, size.w + 2), 6 + size.h, K.V(0, 1.1 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
         modeTag.set(mode === 'nom' ? 'Nominativ' : `Genitiv · ${D.P}`);
         if (mode === 'gen' && !first) {
           const at = S.at(D.E ? 'E' : 'A');
@@ -829,7 +830,7 @@
         else { tokens = [['S', D.S, 'subj'], ['V', D.V, 'verb'], ...refl, ...(who === 'thing' ? [['Q', D.da, 'conn']] : [['P', D.P, 'conn'], ['O', D.pron, 'obj']]), ['d', '.', 'punct']]; pop = who === 'thing' ? ['Q'] : ['O']; }
         const size = S.show(tokens, null, { snap: first });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(10, size.w + 2), 4.6 + size.h, K.V(0, 0.6 - (S.lines - 1) * 0.62, 0), K.V(0, 0.3, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 0 }); else ctx.fit(Math.max(10, size.w + 2), 4.6 + size.h, K.V(0, 0.6 - (S.lines - 1) * 0.62, 0), K.V(0, 0.3, 1));
         modeTag.set(mode === 'satz' ? `${v} ${D.P} + ${D.kase}` : mode === 'frage' ? (who === 'thing' ? 'wo(r) + Präposition' : 'Präposition + wen/wem') : (who === 'thing' ? 'da(r) + Präposition' : 'Präposition + Pronomen'));
         chain.on = mode === 'satz';
         if (chain.on) { chain.a = S.at('V').add(K.V(0, -0.05, 0.35)); chain.b = S.at('P').add(K.V(0, -0.05, 0.35)); chain.k = ctx.reduce ? 1 : 0; }
@@ -955,7 +956,7 @@
         if (mode === 'two') text[D.cap] = cap(D.t.find(t => t[0] === D.cap)[1]);
         const size = S.show(tokens, mode === 'two' ? D.two : D.join, { snap: first, text });
         fitBench(size, S.lines);
-        ctx.fit(Math.max(10, size.w + 2), 4.4 + size.h, K.V(0, 0.6 - (S.lines - 1) * 0.62, 0), K.V(0, 0.3, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 0 }); else ctx.fit(Math.max(10, size.w + 2), 4.4 + size.h, K.V(0, 0.6 - (S.lines - 1) * 0.62, 0), K.V(0, 0.3, 1));
         posTag.set(mode === 'two' ? 'zwei Sätze' : D.pos);
         if (!first && mode === 'join') S.pop(['k', k === 'obwohl' ? 'aV' : (k === 'deshalb' || k === 'trotzdem') ? 'bV' : 'k']);
         first = false;

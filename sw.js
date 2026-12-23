@@ -17,7 +17,7 @@
  * - Anything else (GoatCounter, the feedback form) is not touched.
  */
 // precache:begin (written by tools/pages/build.mjs)
-const VERSION = '5264d818a6';
+const VERSION = 'df93fdcbd0';
 const PRECACHE = [
   "./",
   "manifest.webmanifest",
@@ -25,6 +25,7 @@ const PRECACHE = [
   "shared/app.js",
   "shared/feedback.js",
   "shared/film/akoo.bin",
+  "shared/film/cast.bin",
   "shared/film.js",
   "shared/fonts/OFL-BebasNeue.txt",
   "shared/fonts/OFL-Inter.txt",
