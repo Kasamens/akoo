@@ -96,6 +96,8 @@
     },
     // typing practice: { best: % of letters right, miss: [words to bring back] }
     typing(id, rec) { const l = lesson(id); l.typing = Object.assign({}, l.typing, rec); save(); },
+    // dictation: { best: % right first time, miss: [phrases and sentences to bring back] }
+    listen(id, rec) { const l = lesson(id); l.listen = Object.assign({}, l.listen, rec); save(); },
     lang: LANG,
     theme: () => prefs.theme || null,
     setTheme(t) { prefs.theme = t; if (ok) try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* ignore */ } },
@@ -147,9 +149,10 @@
       if (+l.best) cur.best = Math.max(cur.best || 0, Math.min(+l.best, 99));
       if (+l.tries) cur.tries = Math.max(cur.tries || 0, Math.min(+l.tries, 9999));
       if (l.listened) cur.listened = earliest(cur.listened, String(l.listened).slice(0, 10));
-      if (l.typing && typeof l.typing === 'object') {
-        const a = cur.typing || {}, miss = x => (Array.isArray(x) ? x : []).filter(w => typeof w === 'string' && w.length < 40).slice(0, 60);
-        cur.typing = { best: Math.max(a.best || 0, Math.min(+l.typing.best || 0, 100)), miss: [...new Set(miss(a.miss).concat(miss(l.typing.miss)))] };
+      for (const [k, max] of [['typing', 40], ['listen', 120]]) {
+        if (!l[k] || typeof l[k] !== 'object') continue;
+        const a = cur[k] || {}, miss = x => (Array.isArray(x) ? x : []).filter(w => typeof w === 'string' && w.length < max).slice(0, 60);
+        cur[k] = { best: Math.max(a.best || 0, Math.min(+l[k].best || 0, 100)), miss: [...new Set(miss(a.miss).concat(miss(l[k].miss)))] };
       }
       if (cur.done && !wasDone) added++;
     }

@@ -358,6 +358,57 @@ function typingCheck(browser, origin, lang, id) {
   });
 }
 
+// Dictation, with a stand-in voice that records what it is asked to say: nothing is given away before it is typed, a miss
+// is saved, survives a backup and opens the next session, and a device without a voice gets an explanation instead.
+function dictationCheck(browser, origin, lang, id) {
+  return check(browser, origin, async (page, failures) => {
+    await page.addInitScript(() => {
+      window.__said = [];
+      const voices = localStorage.getItem('no-voice') ? [] : [{ name: 'Test', lang: document.documentElement?.lang || 'de-DE', localService: true }, { name: 'Test', lang: 'de-DE', localService: true }];
+      Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => voices, cancel() {}, speak: u => window.__said.push([u.text, u.rate]), addEventListener() {} } });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    });
+    const open = async () => { await page.goto(`${origin}${PREFIX}${lang}/#diktat-${id}`, { waitUntil: 'load' }); await page.waitForSelector('.ty-field input', { state: 'attached' }); await page.evaluate(() => document.fonts.ready.then(() => {})); await watch(page, 500); };
+    const said = () => page.evaluate(() => window.__said.slice());
+    await open();
+    failures.push(...await page.evaluate(() => {
+      const bad = [], A = AkooTyping;
+      for (const l of A.lessons()) for (const r of ['parts', 'sentences']) for (const it of A.heard(l, r)) {
+        if (!A.judge(it, it.key, true).done) bad.push(`${l}: "${it.key}" is not accepted as heard`);
+        if (it.key.length >= 120 || it.key.includes('#')) bad.push(`${l}: "${it.key}" can't be saved as missed`);
+      }
+      return bad;
+    }));
+    const items = await page.evaluate(id => AkooTyping.heard(id, 'parts').map(it => ({ de: it.key, en: it.en })), id), [a, b] = items;
+    if ((await said()).length) failures.push('it speaks before Play is pressed');
+    await page.click('.ty-hear'); await page.click('.ty-slow');
+    const s = await said();
+    if (s.length !== 2 || s.some(x => x[0] !== a.de) || !(s[1][1] < s[0][1])) failures.push(`Play and Slower said ${JSON.stringify(s)}, expected "${a.de}" twice, the second slower`);
+    const shown = await page.evaluate(() => document.querySelector('.ty').innerText + document.querySelector('.ty-field input').getAttribute('aria-label'));
+    if (shown.includes(a.de) || shown.includes(a.en)) failures.push('the answer is on the page before anything is typed');
+    await page.focus('.ty-field input'); await page.keyboard.type('xyz ');
+    if (!(await page.textContent('.ty-msg')).trim()) failures.push('a wrong word is not explained');
+    for (let k = 0; k < 4; k++) await page.keyboard.press('Backspace');
+    await page.keyboard.type(a.de);
+    if (!(await page.textContent('.ty-cue')).includes(a.en)) failures.push('the meaning does not appear once it is right');
+    await page.keyboard.press('Enter');
+    if ((await said()).pop()[0] !== b.de) failures.push('the next phrase is not played by itself');
+    for (const it of items.slice(1).concat(items[0])) { await page.keyboard.type(it.de); await page.keyboard.press('Enter'); }
+    const saved = () => page.evaluate(id => AkooProgress.lesson(id).listen, id), rec = await saved();
+    if (!rec || rec.miss.join() !== a.de || rec.best !== Math.round(100 * (items.length - 1) / items.length)) failures.push(`the round was saved as ${JSON.stringify(rec)}`);
+    const code = await page.evaluate(() => AkooProgress.exportCode());
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) localStorage.removeItem(k); });
+    await page.reload({ waitUntil: 'load' });
+    const back = await page.evaluate(c => AkooProgress.importCode(c), code), again = await saved();
+    if (!back.ok || !again || again.best !== rec.best || again.miss.join() !== rec.miss.join()) failures.push(`a backup brings back ${JSON.stringify(again)}, not ${JSON.stringify(rec)}`);
+    const first = await page.evaluate(id => AkooTyping.heard(id, 'parts').map(it => [it.key, !!it.warm]), id);
+    if (first[0][0] !== a.de || !first[0][1] || first.length !== items.length) failures.push('a missed phrase does not open the next session once');
+    await page.evaluate(() => localStorage.setItem('no-voice', '1'));
+    await page.reload({ waitUntil: 'load' }); await page.waitForSelector('.ty-none', { state: 'attached' });
+    if (!(await page.isVisible('.ty-none')) || await page.isVisible('.ty')) failures.push('without a voice the page does not explain itself');
+  });
+}
+
 function pageCheck(browser, origin, route) {
   return check(browser, origin, async (page, failures) => {
     const response = await page.goto(`${origin}${PREFIX}${route}`, { waitUntil: 'load' });
@@ -464,6 +515,7 @@ async function main() {
       const typed = chosen.filter(l => l.typing);
       const drills = await pool(typed, l => `${course.lang}/#tippen-${l.id}`, l => typingCheck(browser, server.origin, course.lang, l.id));
       typed.forEach((l, i) => report(`${course.lang}/#`, `tippen-${l.id}`, 'typing practice', drills[i]));
+      if (typed.length) report(`${course.lang}/#`, `diktat-${typed[0].id}`, 'dictation', await patiently(`${course.lang}/#diktat-${typed[0].id}`, () => dictationCheck(browser, server.origin, course.lang, typed[0].id)));
       const healthy = chosen.filter((l, i) => l.inMenu && !results[i].length);
       if (healthy.length > 1) report(`${course.lang}/ `, 'switching between lessons', `${healthy.length} passing lessons`,
         await patiently(`${course.lang}/ switching between lessons`, () => switchingCheck(browser, server.origin, course.lang, healthy)));

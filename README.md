@@ -13,6 +13,7 @@ Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 - **Interactive scenes:** each rule is an interactive scene, e.g. word blocks that swap places to show verb-second word order.
 - **Audio:** example sentences are read aloud with the browser's speech synthesis.
 - **Hören podcast:** short A1 episodes (two speakers, with a translation toggle) that follow one character's story.
+- **Typing and dictation (German):** every week has a typing page for its words and sentences, and a dictation page that says them aloud for you to type.
 - **Quizzes and progress:** progress is saved only in your browser (`localStorage`), separately for each language.
 
 ## How it's built

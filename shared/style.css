@@ -497,6 +497,10 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 @keyframes ty-blink { 50% { opacity: 0; } }
 .ty-msg { min-height: 1.6em; font-size: .95rem; color: var(--muted); } .ty-msg.bad b, .ty-msg.good b { color: var(--fg); } .ty-msg.bad { color: var(--bad); } .ty-msg.good { color: var(--good); }
 .ty-keys, .ty-end .row { display: flex; flex-wrap: wrap; gap: 8px; } .ty-k { min-width: 44px; min-height: 44px; font-size: 1.05rem; } .ty-show { margin-left: auto; }
+/* dictation: the listen buttons, and what shows when the device has no voice */
+.ty-play { display: flex; flex-wrap: wrap; gap: 8px; } .ty-play .btn { min-height: 44px; } .ty-hear { min-width: 8em; }
+.ty-none { flex: 1 1 100%; display: grid; gap: 10px; } .ty-none p { margin: 0; } .has-voice .ty-none { display: none; }
+html:not(.has-voice) .ty-ear > :not(.ty-none), html:not(.has-voice) #body .ty-if-voice { display: none; }
 a.btn { text-decoration: none; display: inline-block; } #body a.btn:not(.ghost) { color: #fff7f0; }
 /* while typing, a shorter stage keeps Akoo and the line in view together; on a phone it also makes room for the keyboard */
 body.ty-on #stage { height: clamp(190px, 44vh, 420px); scroll-margin-top: 12px; }

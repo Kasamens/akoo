@@ -26,7 +26,7 @@
  *   words(spec)                     -> row of word blocks; row.arrange(keys, opts) moves them with springs
  *   pop(target)                     -> smear-stretch + painted sparks + speed line on a block or mesh
  *   backdrop()                      -> painted gradient sky sphere + drifting light motes
- *   say(text)                       -> speak the course language (AKOO.voice) if the device has that voice (buttons hidden if none)
+ *   say(text, { rate, fail })       -> speak the course language (AKOO.voice) if the device has that voice (buttons hidden if none); fail(reason) if it can't be played
  *   quiz(el, questions)             -> render a checked-in-page quiz
  * }
  * Everything added to ctx.scene is disposed automatically on unmount, as are overlay tags and controls.
@@ -622,12 +622,13 @@
     if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', pickVoice);
     else window.speechSynthesis.onvoiceschanged = pickVoice;
   }
-  function say(text) {
+  function say(text, o) {
     if (cast) cast.say(text);
     if (!deVoice) return false;
     const s = window.speechSynthesis; s.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = deVoice; u.lang = deVoice.lang || VMAIN; u.rate = 0.9;
+    u.voice = deVoice; u.lang = deVoice.lang || VMAIN; u.rate = (o && o.rate) || 0.9;
+    if (o && o.fail) u.onerror = e => { if (!/^(canceled|interrupted)$/.test(e.error)) o.fail(e.error); };
     s.speak(u); return true;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.say[data-say]'); if (b) say(b.dataset.say); });
