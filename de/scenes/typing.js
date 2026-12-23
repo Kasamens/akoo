@@ -210,14 +210,14 @@
     },
     'komparativ-superlativ': {
       parts: [
-        ['faster than', 'schneller als/c', { h: { als: 'After -er comes als, not wie.' } }], ['as big as', 'so groß wie/c', { h: { wie: 'With so comes wie, not als.' } }], ['more expensive than', 'teurer als/c', { h: { teurer: 'Not mehr teuer: add -er, and the first e drops out.', als: 'After -er comes als, not wie.' } }], ['the fastest (“am …”)', 'am schnellsten'],
+        ['faster than', 'schneller als/c', { h: { als: 'After -er comes als, not wie.' } }], ['as big as', 'so groß wie/c', { h: { wie: 'With so comes wie, not als.' } }], ['more expensive than', 'teurer als/c', { h: { teurer: 'Not mehr teuer: add -er, and the second e drops out.', als: 'After -er comes als, not wie.' } }], ['the fastest (“am …”)', 'am schnellsten'],
       ],
       sentences: [
         ['The train is faster than the car.', 'Der/s Zug/s ist/v schneller* als/c das Auto.', { tag: '-er + als', h: { schneller: 'Not mehr schnell: add <b>-er</b>.', als: 'After -er comes als, not wie.' } }],
         ['The bicycle is not as fast as the train.', 'Das/s Fahrrad/s ist/v nicht/n so schnell* wie/c der Zug.', { tag: 'so … wie', h: { wie: 'With so comes wie, not als.' } }],
         ['The plane is the fastest. (“am …”)', 'Das/s Flugzeug/s ist/v am schnellsten*.', { tag: 'am -sten' }],
         ['My room is bigger than the kitchen.', 'Mein/s Zimmer/s ist/v größer* als/c die Küche.', { tag: 'o → ö, + -er', h: { 'größer': 'Short adjectives often take an umlaut.', als: 'After -er comes als, not wie.' } }],
-        ['The plane is more expensive than the train.', 'Das/s Flugzeug/s ist/v teurer* als/c der Zug.', { tag: '-er + als', h: { teurer: 'Not mehr teuer: add -er, and the first e drops out.' } }],
+        ['The plane is more expensive than the train.', 'Das/s Flugzeug/s ist/v teurer* als/c der Zug.', { tag: '-er + als', h: { teurer: 'Not mehr teuer: add -er, and the second e drops out.' } }],
         ['I prefer to take the train. (“fahren, mit”)', 'Ich/s fahre/v lieber* mit dem Zug.', { tag: 'gern → lieber', h: { lieber: 'gern has its own comparative.', dem: '<b>mit</b> takes the dative.' } }],
         ['In August the hotel is the most expensive. (“am …”)', 'Im August ist/v das/s Hotel/s am teuersten*.', { tag: 'am -sten', lead: 2 }],
       ],

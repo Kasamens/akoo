@@ -4,7 +4,7 @@
   /* dusk (default): deep teal/slate shadows, brass, copper, lamp-amber light, one hot magenta accent */
   --bg: #11151b; --surface: #1b2128; --fg: #f1e8d6; --muted: #a9a08f; --line: #343d47;
   --accent: #ec4f8c;   /* hot accent: a rule firing */
-  --warm: #f3aa4a;     /* lamp-amber light */
+  --warm: #f3aa4a; --link: #f3aa4a;     /* lamp-amber light */
   --tag: #f3aa4a; --tag-em: #f58ab2;   /* stage labels: at least 4.5:1 on --bg */
   --bad: #e8643f; --good: #63c3a2;
   --c1: #3c9b96; --c2: #6c8fc2; --c3: #c98b4e; --c4: #9aa77a; --neutral: #5a6270;
@@ -20,7 +20,7 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --bg: #ece3d0; --surface: #f7f0e1; --fg: #1c2127; --muted: #5d584d; --line: #d6c9ae;
-    --accent: #c42f6b; --warm: #c57a12; --bad: #b8432a; --good: #23866a; --tag: #824506; --tag-em: #9c2455;
+    --accent: #c42f6b; --warm: #c57a12; --link: #824506; --bad: #b8432a; --good: #23866a; --tag: #824506; --tag-em: #9c2455;
     --c1: #23807b; --c2: #4b6fa6; --c3: #a8672c; --c4: #6b7a49; --neutral: #9c968a;
     --ink: #1a1c22; --shade: #5c6299; --brass: #b38a35; --copper: #a85c30; --wood: #7a5236; --paper: #fbf4e4;
     --subj: #4e6fa3; --verb: #bb346c; --verb2: #d88c27; --obj: #23807b; --conn: #a85c30;
@@ -30,7 +30,7 @@
 }
 :root[data-theme="light"] {
   --bg: #ece3d0; --surface: #f7f0e1; --fg: #1c2127; --muted: #5d584d; --line: #d6c9ae;
-  --accent: #c42f6b; --warm: #c57a12; --bad: #b8432a; --good: #23866a; --tag: #824506; --tag-em: #9c2455;
+  --accent: #c42f6b; --warm: #c57a12; --link: #824506; --bad: #b8432a; --good: #23866a; --tag: #824506; --tag-em: #9c2455;
   --c1: #23807b; --c2: #4b6fa6; --c3: #a8672c; --c4: #6b7a49; --neutral: #9c968a;
   --ink: #1a1c22; --shade: #5c6299; --brass: #b38a35; --copper: #a85c30; --wood: #7a5236; --paper: #fbf4e4;
   --subj: #4e6fa3; --verb: #bb346c; --verb2: #d88c27; --obj: #23807b; --conn: #a85c30;
@@ -124,8 +124,10 @@ aside { position: sticky; top: calc(16px + env(safe-area-inset-top, 0px)); displ
 .progmsg.err { color: var(--bad); }
 .best { font-size: 0.85rem; color: var(--muted); flex-basis: 100%; order: 3; }
 .best:empty { display: none; }
-.continue { margin-top: 14px; }
-.continue a { display: inline-block; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--warm); font-weight: 600; text-decoration: none; }
+.continue, .today { margin-top: 14px; }
+.today .btn, .qnext .btn { display: inline-block; text-decoration: none; }
+.qnext { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.continue a { display: inline-block; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--link); font-weight: 600; text-decoration: none; }
 .continue a:hover { border-color: var(--warm); }
 
 main { display: grid; gap: 28px; min-width: 0; }
@@ -221,7 +223,7 @@ main { display: grid; gap: 28px; min-width: 0; }
 .score { font: 400 1.4rem var(--font-display); letter-spacing: .04em; }
 
 #pager { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); font-size: 0.92rem; }
-#pager a { text-decoration: none; color: var(--warm); font-weight: 600; }
+#pager a { text-decoration: none; color: var(--link); font-weight: 600; }
 
 #body section[id] { scroll-margin-top: 16px; }
 .mbar, .scrim, .closebtn { display: none; }
@@ -289,7 +291,7 @@ main { display: grid; gap: 28px; min-width: 0; }
 /* ---------- feedback: "Squawk at us" (shared/feedback.js) ---------- */
 .fbk { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
 .fbk p { font-size: 0.82rem; color: var(--muted); }
-.fbk p a { color: var(--warm); font-weight: 600; text-decoration: none; }
+.fbk p a { color: var(--link); font-weight: 600; text-decoration: none; }
 .fbk-btn { justify-self: start; padding: 7px 13px; font-size: 0.85rem; }
 .fb-lesson { margin: -4px 0 0; font-size: 0.88rem; }
 .fb-link { background: none; border: 0; padding: 0; font: inherit; color: var(--muted); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
@@ -320,20 +322,20 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 .fb-count { font-family: var(--font-mono); white-space: nowrap; }
 .fb-check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; cursor: pointer; }
 .fb-check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
-.fb-check a { color: var(--warm); }
+.fb-check a { color: var(--link); }
 .fb-name { display: grid; gap: 6px; padding-left: 27px; }
 .fb-hint { font-size: 0.8rem; color: var(--muted); }
 .fb-what { font-size: 0.85rem; color: var(--muted); }
 .fb-what summary { cursor: pointer; font-weight: 600; color: var(--fg); }
 .fb-what ul { margin: 8px 0; padding-left: 18px; display: grid; gap: 3px; }
-.fb-what a { color: var(--warm); }
+.fb-what a { color: var(--link); }
 .fb-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .fb-err { color: var(--bad); font-size: 0.88rem; font-weight: 600; }
 .fb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .fb-done { justify-items: center; text-align: center; padding-block: 28px; }
 .fb-done h2 { font-size: 2.2rem; }
 .fb-done p { max-width: 40ch; }
-.fb-done a { color: var(--warm); }
+.fb-done a { color: var(--link); }
 .fb-bird { width: 120px; height: 120px; }
 .fb-bob { transform-origin: 60px 104px; animation: fb-bob 0.9s ease-in-out 3; }
 .fb-wing { transform-origin: 46px 56px; animation: fb-flap 0.3s ease-in-out 6; }

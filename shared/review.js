@@ -1,4 +1,6 @@
-/* Akoo spaced review: every quiz question you miss comes back later, on a simple schedule.
+/* Akoo spaced review: quiz questions you miss, and the words of each lesson you've done, come back on a simple schedule.
+ * Words: from the day after a lesson's first quiz try or typing miss, up to NEW of its words a day join the round
+ * (words missed in typing first, then the latest week). They are asked as "How do you say …?" and kept in data.words.
  *   miss  -> due tomorrow (step 0)
  *   right -> next step: due in 3, then 7, then 14 days; a right answer at the 14-day step retires it
  *   miss again at any step -> back to tomorrow
@@ -12,6 +14,7 @@
 
   const GAPS = [1, 3, 7, 14]; // days until the next review, by step
   const MAX = 10;             // questions per round
+  const NEW = 5;              // words that join per day, so earlier lessons never arrive all at once
   const day = (n = 0) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10); // same UTC day as progress.js
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -26,6 +29,7 @@
 
   function record(lesson, q, ok) {
     if (!lesson || !q || !q.q || !/^[a-z0-9-]+$/.test(lesson)) return;
+    if (q.word) { recordWord(lesson, q.word, ok); return; }
     const k = key(q), today = day();
     let after = null;
     P.updateReview(list => {
@@ -41,6 +45,74 @@
     window.dispatchEvent(new CustomEvent('akoo:review', { detail: { lesson, ok, item: after } }));
   }
 
+  // ---------- words ----------
+  function recordWord(lesson, w, ok) {
+    const today = day();
+    let after = null;
+    P.updateWords(list => {
+      let it = list.find(r => r.lesson === lesson && r.w === w);
+      const isNew = !it;
+      if (isNew) { it = { lesson, w, step: 0, due: today, n: 0, in: today }; list.push(it); }
+      if (!ok) { it.step = 0; it.due = day(GAPS[0]); it.n++; }
+      else if (it.step < GAPS.length && it.due <= today) { it.step++; if (it.step < GAPS.length) it.due = day(GAPS[it.step]); } // past the last step: learned
+      after = { due: it.due, done: it.step >= GAPS.length };
+    });
+    window.dispatchEvent(new CustomEvent('akoo:review', { detail: { lesson, ok, item: after } }));
+  }
+  // a word that went wrong in typing practice: due tomorrow
+  function missWord(lesson, w) {
+    const today = day();
+    P.updateWords(list => {
+      const it = list.find(r => r.lesson === lesson && r.w === w);
+      if (it) { it.step = 0; it.due = day(GAPS[0]); it.n++; }
+      else list.push({ lesson, w, step: 0, due: day(GAPS[0]), n: 1, in: today });
+    });
+  }
+  const full = v => (window.AkooVocab ? AkooVocab.full(v) : v[0]);
+  const withWords = () => MM.lessons().filter(s => Array.isArray(s.vocab));
+  function savedWords() {
+    const by = new Map(withWords().map(s => [s.id, s]));
+    return P.words().filter(r => r.step < GAPS.length).map(r => {
+      const s = by.get(r.lesson), v = s && s.vocab.find(x => x[0] === r.w);
+      return v && { r, s, v };
+    }).filter(Boolean);
+  }
+  // words not asked yet, from lessons done before today
+  function newWords() {
+    const today = day(), room = NEW - P.words().filter(r => r.in === today).length;
+    if (room <= 0) return [];
+    const by = new Map(withWords().map(s => [s.id, s])), known = new Set();
+    P.words().forEach(r => { const s = by.get(r.lesson), v = s && s.vocab.find(x => x[0] === r.w); if (v) known.add(full(v)); });
+    const missed = [], rest = [];
+    [...by.values()].sort((a, b) => b.day - a.day).forEach(s => {
+      const l = P.lesson(s.id), miss = (l && l.typing && l.typing.miss) || [];
+      if (!l || !(l.seen < today)) return;
+      s.vocab.forEach(v => { if (miss.includes(v[0])) missed.push({ s, v }); else if (l.tries) rest.push({ s, v }); });
+    });
+    const out = [];
+    for (const x of missed.concat(rest)) {
+      if (out.length >= room) break;
+      const f = full(x.v); if (known.has(f)) continue; // the same word can be in two lessons
+      known.add(f); out.push({ r: { due: today, step: 0 }, s: x.s, v: x.v });
+    }
+    return out;
+  }
+  // "How do you say …?" with three other words of the same kind, none of which could also be right
+  function wordQuestion({ s, v, r }) {
+    const kind = x => (x[2] ? 'noun' : /^to /.test(x[1]) ? 'verb' : 'other');
+    const senses = x => x[1].toLowerCase().replace(/\(.*?\)/g, '').split(/[,;/]/).map(t => t.replace(/^\s*(to|the|an?)\s+/, '').trim()).filter(Boolean);
+    const mine = senses(v), right = full(v), seen = new Set([right]), all = [];
+    withWords().sort((a, b) => Math.abs(a.day - s.day) - Math.abs(b.day - s.day)).forEach(l => l.vocab.forEach(x => {
+      const f = full(x); if (seen.has(f) || senses(x).some(t => mine.includes(t))) return;
+      seen.add(f); all.push(x);
+    }));
+    const same = all.filter(x => kind(x) === kind(v)), from = (same.length >= 3 ? same : all).slice(0, 12);
+    let h = 7 + (r.n || 0) + (r.step || 0) * 5; for (const c of right) h = (h * 31 + c.charCodeAt(0)) % 233280;
+    const others = [];
+    while (others.length < 3 && from.length) { h = (h * 9301 + 49297) % 233280; others.push(full(from.splice(h % from.length, 1)[0])); }
+    return { type: 'pick', word: v[0], q: `How do you say “${v[1]}”?`, opts: [right, ...others], a: 0, why: `<em>${esc(right)}</em> = ${esc(v[1])}. ${window.GK ? window.GK.say(right) : ''}` };
+  }
+
   // resolve saved items to their questions; drops items whose question no longer exists
   function resolve() {
     const scenes = MM.lessons(), out = [], stale = [];
@@ -51,7 +123,7 @@
     if (stale.length && scenes.length) P.updateReview(list => stale.forEach(r => { const i = list.indexOf(r); if (i >= 0) list.splice(i, 1); }));
     return out;
   }
-  const dueNow = () => { const t = day(); return resolve().filter(x => x.r.due <= t).sort((a, b) => a.r.due < b.r.due ? -1 : a.r.due > b.r.due ? 1 : a.r.step - b.r.step); };
+  const dueNow = () => { const t = day(); return resolve().concat(savedWords()).filter(x => x.r.due <= t).sort((a, b) => a.r.due < b.r.due ? -1 : a.r.due > b.r.due ? 1 : a.r.step - b.r.step).concat(newWords()); };
 
   const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -61,10 +133,10 @@
   let link = null;
   function paintLink() {
     if (!link) return;
-    const n = dueNow().length, total = P.review().length;
+    const n = dueNow().length, total = P.review().length + savedWords().length;
     link.querySelector('.rv-n').textContent = n ? `${n} due` : total ? 'none due' : '';
     link.classList.toggle('has-due', n > 0);
-    link.setAttribute('aria-label', `Review: ${n ? plural(n, 'question') + ' due today' : total ? 'nothing due today' : 'missed quiz questions come back here'}`);
+    link.setAttribute('aria-label', `Review: ${n ? plural(n, 'question') + ' due today' : total ? 'nothing due today' : 'missed questions and lesson words come back here'}`);
     link.setAttribute('aria-current', location.hash.slice(1).split('/')[0] === 'review' ? 'page' : 'false');
   }
   document.addEventListener('DOMContentLoaded', () => {
@@ -77,17 +149,29 @@
     paintLink();
   });
   P.onChange(paintLink);
+
+  // "Today: 5 to review" at the top of the course page and each lesson (shared/app.js calls this when a page opens).
+  // Later changes only update the number: adding a button mid-lesson would push the page down under the reader.
+  const todayText = n => `Today: ${n} to review →`;
+  function today(s) {
+    const head = document.querySelector('main .head'), old = document.querySelector('.today');
+    if (old) old.remove();
+    const n = s ? dueNow().length : 0;
+    if (head && n) head.insertAdjacentHTML('beforeend', `<p class="today"><a class="btn" href="#review">${todayText(n)}</a></p>`);
+  }
+  P.onChange(() => { const a = document.querySelector('.today a'); if (!a) return; const n = dueNow().length; if (n) a.textContent = todayText(n); else a.parentNode.remove(); });
   window.addEventListener('hashchange', paintLink);
 
   // ---------- #review page ----------
   const HOW = `<section><h2>How it works</h2>
-  <p>Every quiz question you get wrong is saved here, in this browser only, and comes back on a widening schedule: after <b>1 day</b>, then <b>3</b>, <b>7</b> and <b>14 days</b>. A right answer moves it up a step; a wrong one starts it again at 1 day. Answer it right at the 14-day step and it leaves the pile.</p>
-  <p>Back up, restore and reset in “Your progress” include these questions.</p>
+  <p>Two things come back here: quiz questions you got wrong, and the words of lessons whose quiz you have tried. Up to five new words join each day, starting the day after the lesson, and words you miss in typing practice come first.</p>
+  <p>Everything is saved in this browser only and comes back on a widening schedule: after <b>1 day</b>, then <b>3</b>, <b>7</b> and <b>14 days</b>. A right answer moves it up a step; a wrong one starts it again at 1 day. Answer it right at the 14-day step and it leaves the pile.</p>
+  <p>Back up, restore and reset in “Your progress” include all of this.</p>
   <div class="rv-up"></div></section>`;
 
   function upcoming(el) {
     if (!el) return;
-    const t = day(), later = resolve().filter(x => x.r.due > t);
+    const t = day(), later = resolve().concat(savedWords()).filter(x => x.r.due > t);
     if (!later.length) { el.innerHTML = ''; return; }
     const by = {};
     later.forEach(x => { by[x.r.due] = (by[x.r.due] || 0) + 1; });
@@ -99,8 +183,8 @@
 
   MM.page({
     id: 'review', label: 'Akoo', title: 'Review',
-    tagline: 'The questions you missed, back on a schedule: 1, 3, 7, then 14 days.',
-    prompt: 'Each card is a question you missed. Answer below: a right answer lifts its card off the pile.',
+    tagline: 'Your missed questions and the words you’ve learned, back on a schedule: 1, 3, 7, then 14 days.',
+    prompt: 'Each card is a question or a word. Answer below: a right answer lifts its card off the pile.',
     body: `<section id="round"><h2>Today’s round</h2><div data-review></div></section>${HOW}`,
     mount(ctx) {
       const G = window.GK, K = G.kit(ctx), T = ctx.THREE;
@@ -134,7 +218,7 @@
         }
         label();
         const it = e.detail.item;
-        K.announce(e.detail.ok ? (it && it.done ? 'Right. That question is learned and leaves the pile.' : `Right. Next review ${it ? nice(it.due) : 'later'}.`) : 'Not quite. It comes back tomorrow.');
+        K.announce(e.detail.ok ? (it && it.done ? 'Right. That one is learned and leaves the pile.' : `Right. Next review ${it ? nice(it.due) : 'later'}.`) : 'Not quite. It comes back tomorrow.');
       }
       window.addEventListener('akoo:review', onAnswer);
       ctx.onFrame((dt, t) => {
@@ -148,14 +232,14 @@
       // the round itself: a normal quiz over today's due questions, each tagged with its lesson
       const host = document.querySelector('[data-review]'), up = document.querySelector('#body .rv-up');
       function round() {
-        const due = dueNow(), qs = due.slice(0, MAX).map(x => Object.assign({}, x.q, {
-          lesson: x.s.id, hint: `From ${wk(x.s)} · ${x.s.title}${x.q.hint ? ' · ' + x.q.hint : ''}`,
+        const due = dueNow(), qs = due.slice(0, MAX).map(x => Object.assign({}, x.q || wordQuestion(x), {
+          lesson: x.s.id, hint: `From ${wk(x.s)} · ${x.s.title}${x.q && x.q.hint ? ' · ' + x.q.hint : ''}`,
         }));
         if (!qs.length) {
-          const total = P.review().length;
+          const total = P.review().length + savedWords().length;
           host.innerHTML = total
             ? '<p class="rv-empty">Nothing is due today. Well done. The next questions are listed under “Coming up”.</p>'
-            : '<p class="rv-empty">No missed questions yet. When you get a lesson quiz question wrong, it lands here and comes back tomorrow.</p>';
+            : '<p class="rv-empty">Nothing here yet. Try a lesson’s quiz: from the next day, its words and any questions you missed come back here.</p>';
         } else {
           host.innerHTML = `<p class="rv-sum">${plural(due.length, 'question')} due${due.length > MAX ? `; this round has ${MAX}` : ''}.</p><div class="rv-quiz"></div>`;
           ctx.quiz(host.querySelector('.rv-quiz'), qs, null);
@@ -170,5 +254,5 @@
     },
   });
 
-  window.AkooReview = { record, key, due: () => dueNow().length, GAPS };
+  window.AkooReview = { record, missWord, today, key, due: () => dueNow().length, GAPS };
 })();

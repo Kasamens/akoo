@@ -290,6 +290,7 @@
             by[s.id] = by[s.id] || [];
             for (const id in by) P.typing(id, Object.assign({ miss: [...new Set((recOf(id).miss || []).concat(by[id]))] }, id === s.id ? { best: Math.max(recOf(id).best || 0, acc) } : {}));
           }
+          if (window.AkooReview) words.forEach(([id, w]) => AkooReview.missWord(id, w)); // and they come up in Review from tomorrow
           const k = ROUNDS.findIndex(r => r.v === st.round), nx = ROUNDS[k + 1];
           end.innerHTML = `<p class="ty-res"><b>${ROUNDS[k].label} fertig!</b> ${acc}% of letters right first time, ${wpm} words a minute.</p>${words.length ? `<p>Coming back next time: <span lang="de">${words.map(w => esc(w[1])).join(', ')}</span>.</p>` : ''}`;
           const row = K.el('div', 'row'), go = (label, v, ghost) => { const b = K.el('button', 'btn' + (ghost ? ' ghost' : ''), label); b.type = 'button'; b.addEventListener('click', () => { st = fresh(s, v); chips.set(v); begin(true); }); row.append(b); return b; };

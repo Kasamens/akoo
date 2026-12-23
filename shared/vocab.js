@@ -15,9 +15,12 @@
   const HEAD = { de: 'Wörter', fr: 'Mots', es: 'Palabras' };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+  const article = (w, g) => (g && ART[LANG] ? ART[LANG](w, g) : '');
+  // a word with its article: "der Kaffee", "l’eau"
+  const full = ([w, , g]) => { const art = article(w, g); return art ? (art.endsWith('’') ? art + w : `${art} ${w}`) : w; };
+
   function item([w, en, g]) {
-    const art = g && ART[LANG] ? ART[LANG](w, g) : '';
-    const spoken = art ? (art.endsWith('’') ? art + w : `${art} ${w}`) : w;
+    const art = article(w, g), spoken = full([w, en, g]);
     const say = window.GK ? window.GK.say(spoken) : '';
     const a = art ? `<span class="va g-${g}">${esc(art)}</span>${art.endsWith('’') ? '' : ' '}` : '';
     const gl = g ? ` <abbr class="vg" title="${G[g]}" aria-label="${G[g]}">${g}</abbr>` : '';
@@ -35,5 +38,5 @@
     if (qs && qs.parentNode) qs.parentNode.insertBefore(sec, qs); else body.appendChild(sec);
   }
 
-  window.AkooVocab = { mount };
+  window.AkooVocab = { mount, full };
 })();

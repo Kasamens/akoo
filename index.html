@@ -27,7 +27,7 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
 </script>
 <link rel="preload" href="shared/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="shared/fonts/fonts.css?v=9f851a58">
-<link rel="stylesheet" href="shared/style.css?v=650b30c9">
+<link rel="stylesheet" href="shared/style.css?v=d3c65b22">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#11151b" media="(prefers-color-scheme: dark)">
@@ -36,14 +36,14 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
 .land { max-width: 880px; margin: 0 auto; padding: calc(48px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 80px max(20px, env(safe-area-inset-left, 0px)); display: grid; gap: 28px; }
 .land h1 { font-size: clamp(3.4rem, 12vw, 6rem); }
 .land .lede { font-size: 1.15rem; max-width: 60ch; }
-.land .lede i { color: var(--warm); font-style: normal; font-weight: 600; }
+.land .lede i { color: var(--link); font-style: normal; font-weight: 600; }
 .courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .course { display: grid; gap: 10px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; transition: border-color .2s, transform .2s; }
 .course:hover { border-color: var(--warm); transform: translateY(-2px); }
 .course .flag { font-size: 2rem; line-height: 1; }
 .course h2 { font-size: 2.2rem; }
 .course p { color: var(--muted); font-size: 0.95rem; }
-.course .go { color: var(--warm); font-weight: 600; }
+.course .go { color: var(--link); font-weight: 600; }
 .course .mine { color: var(--good); font-size: 0.88rem; font-weight: 600; }
 .course .mine:empty { display: none; }
 .placecard { cursor: pointer; }
@@ -53,7 +53,7 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
 .placecard[open] .go { display: none; }
 .placecard .pick { color: var(--fg); font-weight: 600; margin-top: 4px; }
 .pickrow { display: flex; gap: 10px; flex-wrap: wrap; }
-.pickrow .langbtn { display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px; border: 1px solid var(--warm); border-radius: 10px; color: var(--warm); font-weight: 600; text-decoration: none; }
+.pickrow .langbtn { display: inline-flex; gap: 8px; align-items: center; padding: 10px 16px; border: 1px solid var(--warm); border-radius: 10px; color: var(--link); font-weight: 600; text-decoration: none; }
 .pickrow .langbtn:hover { background: var(--warm); color: var(--bg); }
 .foot { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; color: var(--muted); font-size: 0.9rem; }
 .foot a { color: var(--accent); font-weight: 600; text-decoration: none; }
@@ -70,7 +70,7 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
     <a class="course" href="de/" lang="en">
       <span class="flag" aria-hidden="true">🇩🇪</span>
       <h2 lang="de">Deutsch</h2>
-      <p>German from zero to B1: 25 weekly lessons across A1, A2 and B1.</p>
+      <p>German from zero to B1: 25 weekly lessons across A1, A2 and B1, with a short podcast episode for each of the first eight weeks.</p>
       <p class="mine" data-lang="de" data-total="25"></p>
       <span class="go">Start German →</span>
     </a>
@@ -107,6 +107,9 @@ try { const t = (JSON.parse(localStorage.getItem('akoo:prefs')) || {}).theme; if
 </main>
 
 <script>
+/* weeks:begin (written by tools/pages/build.mjs) */
+const WEEKS = {"de":["praesens","artikel","satzbau","akkusativ","nicht-kein","modalverben","trennbare-verben","possessivartikel","nebensaetze","perfekt-praeteritum","wechselpraepositionen","reflexive-verben","adjektivendungen","komparativ-superlativ","als-wenn-bevor-nachdem","relativsaetze","infinitiv-mit-zu","konjunktiv-2","passiv","genitiv","verben-mit-praepositionen","konnektoren","zweiteilige-konnektoren","plusquamperfekt","n-deklination"],"fr":["present-er","articles","adjectifs","negation","questions","aller-futur","partitif","possessifs","passe-compose","passe-compose-etre","imparfait","pronominaux","pronoms-cod","y-en","comparatif","futur-simple","subjonctif","conditionnel","si-hypothese","relatifs","plus-que-parfait","gerondif","recit-passe","pronoms-doubles"],"es":["presente","articulos","ser-estar","negacion","preguntas","ir-a","gustar","posesivos","reflexivos","gerundio","perfecto","indefinido","indefinido-irregular","imperfecto","lo-la","comparativos"]};
+/* weeks:end */
 // show each course's saved progress ("3 of 8 lessons finished") on its card
 document.querySelectorAll('.mine').forEach(el => {
   try {
@@ -114,6 +117,13 @@ document.querySelectorAll('.mine').forEach(el => {
     if (!d || !d.lessons) return;
     const n = Object.entries(d.lessons).filter(([id, l]) => id !== 'akoo' && l && l.done).length;
     if (n) el.textContent = `✓ ${n} of ${el.dataset.total} lessons finished`;
+    // the card picks up where the learner left off: the last lesson opened, or the week after it once that one is finished
+    const ids = WEEKS[el.dataset.lang] || [], i = ids.indexOf(d.last && d.last.id);
+    if (i < 0) return;
+    const done = d.lessons[ids[i]] && d.lessons[ids[i]].done, k = done && i + 1 < ids.length ? i + 1 : i;
+    const card = el.closest('a');
+    card.href = `${el.dataset.lang}/#${ids[k]}`;
+    card.querySelector('.go').textContent = `Continue Week ${k + 1} →`;
   } catch (e) {}
 });
 </script>

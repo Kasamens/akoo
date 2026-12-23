@@ -173,10 +173,11 @@ console.log(`version stamps: ${PAGES.map(p => `${p} ${stamp(p)}`).join(', ')}`);
 
 // ---------------------------------------------------------------- main
 const sitemap = ['', ...COURSES.map(c => `${c}/`), 'privacy/', 'thanks/'].filter(u => exists(`${u}index.html`));
-const lessonUrls = [];
+const lessonUrls = [], weeks = {};
 for (const course of COURSES) {
   const page = read(`${course}/index.html`);
   const { lessons, cfg, files } = loadLessons(course, page);
+  weeks[course] = lessons.filter(s => s.day).map(s => s.id);
   const [head, shell] = splitPage(page);
   const outDir = path.join(ROOT, course, 'l');
   fs.rmSync(outDir, { recursive: true, force: true }); // drop pages of lessons that no longer exist
@@ -191,6 +192,8 @@ for (const course of COURSES) {
   console.log(`${course}: ${n} lesson pages from ${files.join(', ')}`);
 }
 sitemap.push(...lessonUrls);
+// the landing page's "Continue Week 3": which lesson is which week, per course
+fs.writeFileSync(path.join(ROOT, 'index.html'), read('index.html').replace(/(\/\* weeks:begin[^\n]*\n)[\s\S]*?(\/\* weeks:end)/, (_, a, b) => `${a}const WEEKS = ${JSON.stringify(weeks)};\n${b}`));
 fs.writeFileSync(path.join(ROOT, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemap.map(u => `  <url><loc>${SITE}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 fs.writeFileSync(path.join(ROOT, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);

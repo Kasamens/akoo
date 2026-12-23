@@ -638,6 +638,15 @@
   function shuffle(a, seed) { a = a.slice(); let x = seed || 7; for (let i = a.length - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = Math.floor(x / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   // quiz wording comes from the course config (AKOO.ui.quiz), defaulting to German
   const QZ = Object.assign({ correct: 'richtig', perfect: 'perfekt!', again: 'Nochmal', right: 'Richtig.', wrong: 'Nicht ganz.', check: 'Prüfen', undo: 'Zurück' }, (CFG.ui && CFG.ui.quiz) || {});
+  // where to go after a lesson's quiz: this week's typing practice (if it has one), then the next week
+  function nextSteps(foot, id) {
+    const i = scenes.findIndex(s => s.id === id), s = scenes[i], next = scenes[i + 1];
+    if (!s) return;
+    const typing = window.AkooTyping && s.typing && s.vocab;
+    const html = (typing ? `<a class="btn" href="#tippen-${id}">Practise typing</a>` : '')
+      + (next ? `<a class="btn${typing ? ' ghost' : ''}" href="#${next.id}">Next: ${wk(next)} · ${next.title} →</a>` : '');
+    if (html) foot.insertAdjacentHTML('beforeend', `<p class="qnext">${html}</p>`);
+  }
   function quiz(el, qs, lessonId) {
     let score = 0, done = 0; const missed = [];
     el.innerHTML = `<ol class="quiz"></ol><div class="qfoot"><p class="score" aria-live="polite">0 / ${qs.length} ${QZ.correct}</p><p class="best"></p><button type="button" class="btn ghost qreset">${QZ.again}</button></div>`;
@@ -657,6 +666,7 @@
       why.hidden = false;
       scoreEl.textContent = `${score} / ${qs.length} ${QZ.correct}` + (done === qs.length ? (score === qs.length ? ` · ${QZ.perfect}` : ` · try again with “${QZ.again}”`) : '');
       if (P && done === qs.length) showBest(P.quiz(lessonId, score));
+      if (lessonId && done === qs.length) nextSteps(el.querySelector('.qfoot'), lessonId);
       if (lessonId && done === qs.length && window.AkooStats) AkooStats.event(score >= ((window.AkooProgress && AkooProgress.PASS) || 4) ? 'quiz-pass' : 'quiz-try', lessonId);
       // one anonymous row per finished lesson quiz: which question numbers were missed shows the hard ones
       if (lessonId && done === qs.length && window.AkooStats && AkooStats.score) AkooStats.score({ test: 'quiz', lesson: lessonId, right: score, total: qs.length, missed: missed.sort((a, b) => a - b) });
@@ -891,6 +901,7 @@
     if (window.AkooVocab) window.AkooVocab.mount(body, s); // word list with listen buttons, if the lesson has vocab
     if (window.AkooTyping) window.AkooTyping.link(body, s); // way into typing practice, if the lesson has it
     if (window.AkooProgress && !isPage) window.AkooProgress.open(s.id, s.id !== 'akoo');
+    if (window.AkooReview) AkooReview.today(isPage ? null : s); // "Today: 5 to review"
     paintContinue(s);
     nav.querySelectorAll('a[data-id]').forEach(a => a.setAttribute('aria-current', a.dataset.id === s.id ? 'page' : 'false'));
     if (!isPage) openLevelOf(s.id); // the lesson being shown is never hidden in a folded level

@@ -7,7 +7,7 @@
   const LANG_NAME = { de: 'German', fr: 'French', es: 'Spanish' };
   const PASS = 4; // a lesson counts as finished at 4/5 or better
   const today = () => new Date().toISOString().slice(0, 10);
-  const blank = () => ({ v: 1, created: today(), last: null, lessons: {}, review: [], prefs: {} });
+  const blank = () => ({ v: 1, created: today(), last: null, lessons: {}, review: [], words: [], prefs: {} });
   // Spaced review (shared/review.js) lives in data.review, a field the v1 format has always had (empty until now),
   // so the format stays v1 and every existing save and AKOO1- backup code still loads.
   // Each item: { lesson: 'satzbau', q: 'q1a2b3c4d' (hash of the question), step: 0-3, due: 'YYYY-MM-DD', n: times missed }
@@ -16,6 +16,14 @@
     && /^[a-z0-9-]+$/.test(r.lesson) && /^q[0-9a-f]{1,12}$/.test(r.q) && DAY.test(r.due)).map(r => ({
     lesson: r.lesson, q: r.q, due: r.due,
     step: Math.max(0, Math.min(3, Math.floor(+r.step) || 0)), n: Math.max(1, Math.min(999, Math.floor(+r.n) || 1)),
+  }));
+
+  // Words on the same schedule live beside it in data.words (older saves simply don't have the field):
+  // { lesson, w: the lesson's vocab entry, step: 0-3 or 4 = learned, due, n: times missed, in: the day it was first asked }
+  const cleanWords = list => (Array.isArray(list) ? list : []).filter(r => r && typeof r === 'object'
+    && /^[a-z0-9-]+$/.test(r.lesson) && typeof r.w === 'string' && r.w && r.w.length < 80 && DAY.test(r.due)).map(r => ({
+    lesson: r.lesson, w: r.w, due: r.due, in: DAY.test(r.in) ? r.in : r.due,
+    step: Math.max(0, Math.min(4, Math.floor(+r.step) || 0)), n: Math.max(0, Math.min(999, Math.floor(+r.n) || 0)),
   }));
 
   let ok = true;
@@ -40,7 +48,7 @@
     if (!ok) return blank();
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
-      if (d && d.v === 1 && typeof d.lessons === 'object') { const out = Object.assign(blank(), d); out.review = cleanReview(d.review); return out; }
+      if (d && d.v === 1 && typeof d.lessons === 'object') { const out = Object.assign(blank(), d); out.review = cleanReview(d.review); out.words = cleanWords(d.words); return out; }
     } catch (e) { /* unreadable save: start fresh rather than break the site */ }
     return blank();
   }
@@ -98,6 +106,8 @@
     // spaced review: fn gets the live item list to change in place; the result is cleaned and saved
     review: () => data.review,
     updateReview(fn) { fn(data.review); data.review = cleanReview(data.review); save(); },
+    words: () => data.words,
+    updateWords(fn) { fn(data.words); data.words = cleanWords(data.words); save(); },
   };
 
   // ---------- export / import ----------
@@ -107,12 +117,12 @@
     for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
     return ((h >>> 16) ^ (h & 0xffff)).toString(16).padStart(4, '0').toUpperCase();
   }
-  const toB64 = str => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const toB64 = str => btoa(Array.from(new TextEncoder().encode(str), c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const fromB64 = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
 
   function exportCode() {
-    const { v, created, last, lessons, review } = data; // the theme choice stays with each device
-    const body = toB64(JSON.stringify({ v, lang: LANG, created, last, lessons, review }));
+    const { v, created, last, lessons, review, words } = data; // the theme choice stays with each device
+    const body = toB64(JSON.stringify({ v, lang: LANG, created, last, lessons, review, words }));
     return `AKOO1-${body}-${sum(body)}`;
   }
 
@@ -152,6 +162,12 @@
       const cur = have.get(key(r));
       if (!cur) { data.review.push(r); have.set(key(r), r); reviewAdded++; return; }
       cur.step = Math.min(cur.step, r.step); cur.due = earliest(cur.due, r.due); cur.n = Math.max(cur.n, r.n);
+    });
+    const wkey = r => `${r.lesson}#${r.w}`, haveW = new Map(data.words.map(r => [wkey(r), r]));
+    cleanWords(inc.words).forEach(r => {
+      const cur = haveW.get(wkey(r));
+      if (!cur) { data.words.push(r); haveW.set(wkey(r), r); return; }
+      cur.step = Math.min(cur.step, r.step); cur.due = earliest(cur.due, r.due); cur.n = Math.max(cur.n, r.n); cur.in = earliest(cur.in, r.in);
     });
     save();
     return { ok: true, added, reviewAdded, total: Object.values(data.lessons).filter(l => l.done).length };
