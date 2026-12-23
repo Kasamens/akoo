@@ -97,7 +97,7 @@ function pageHooks() {
         tpl.innerHTML = (s && s.body) || '';
         tpl.content.querySelectorAll('[data-quiz], script, style').forEach(n => n.remove());
         window.__lessons.push({
-          id: s && s.id, title: (s && s.title) || '',
+          id: s && s.id, title: (s && s.title) || '', typing: !!(s && s.typing),
           bodyText: tpl.content.textContent.trim().length,
           file: ((document.currentScript && document.currentScript.src) || '').split(/[?#]/)[0].split('/').pop(), // drop the ?v= stamp
         });
@@ -311,6 +311,37 @@ function switchingCheck(browser, origin, lang, lessons) {
   }, TIMEOUT + lessons.length * 5000);
 }
 
+// Typing practice: a right word moves on, a wrong article is explained, and a missed word is remembered.
+function typingCheck(browser, origin, lang, id) {
+  return check(browser, origin, async (page, failures) => {
+    await page.goto(`${origin}${PREFIX}${lang}/#tippen-${id}`, { waitUntil: 'load' });
+    await page.waitForSelector('.ty-field input', { state: 'attached' });
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    await watch(page, 500);
+    const count = () => page.textContent('.ty-n'), text = q => page.textContent(q);
+    await page.focus('.ty-field input');
+    const copy = (await text('.ty-line .ghost')).trim();
+    await page.keyboard.type(copy); await page.keyboard.press('Enter');
+    if (!(await count()).startsWith('2 /')) failures.push(`typing "${copy}" did not move on (still at ${await count()})`);
+    // reach the first noun asked from memory, then give it a wrong article
+    const nouns = await page.evaluate(id => MM.lessons().find(l => l.id === id).vocab, id);
+    const art = { m: 'der', f: 'die', n: 'das', pl: 'die' };
+    for (let i = 0; i < 40; i++) {
+      const en = await text('.ty-cue b'), [w, , g] = nouns.find(v => v[1] === en);
+      if (g && (await text('.ty-cue')).includes('memory')) {
+        await page.keyboard.type(g === 'n' ? 'der ' : 'das ');
+        if (!(await text('.ty-msg')).includes(art[g])) failures.push(`a wrong article for "${w}" was not explained`);
+        for (let k = 0; k < 4; k++) await page.keyboard.press('Backspace');
+        await page.keyboard.type(`${art[g]} ${w}`);
+        if (!(await page.locator('.ty-msg.good').count())) failures.push(`"${art[g]} ${w}" was not accepted`);
+        return;
+      }
+      await page.keyboard.type((g ? art[g] + ' ' : '') + w); await page.keyboard.press('Enter');
+    }
+    failures.push('no noun was asked from memory');
+  });
+}
+
 function pageCheck(browser, origin, route) {
   return check(browser, origin, async (page, failures) => {
     const response = await page.goto(`${origin}${PREFIX}${route}`, { waitUntil: 'load' });
@@ -414,6 +445,10 @@ async function main() {
       report(`${course.lang}/ `, 'course setup', '', failures);
       const results = await pool(chosen, l => `${course.lang}/#${l.id}`, l => lessonCheck(browser, server.origin, course.lang, l));
       chosen.forEach((l, i) => report(`${course.lang}/#`, l.id, l.title, results[i]));
+      for (const l of chosen) {
+        if (!l.typing) continue;
+        report(`${course.lang}/#`, `tippen-${l.id}`, 'typing practice', await patiently(`${course.lang}/#tippen-${l.id}`, () => typingCheck(browser, server.origin, course.lang, l.id)));
+      }
       const healthy = chosen.filter((l, i) => l.inMenu && !results[i].length);
       if (healthy.length > 1) report(`${course.lang}/ `, 'switching between lessons', `${healthy.length} passing lessons`,
         await patiently(`${course.lang}/ switching between lessons`, () => switchingCheck(browser, server.origin, course.lang, healthy)));

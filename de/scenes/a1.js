@@ -224,6 +224,33 @@
       ['heute', 'today'], ['morgen', 'tomorrow'], ['woher', 'where from'], ['wo', 'where'], ['sprechen', 'to speak'],
       ['trinken', 'to drink'], ['Kaffee', 'coffee', 'm'], ['Montag', 'Monday', 'm'], ['Tante', 'aunt', 'f'],
     ],
+    typing: {
+      parts: [
+        { en: 'on Monday', t: [['am', 'plain'], ['Montag', 'obj']] },
+        { en: 'my aunt', t: [['meine', 'plain'], ['Tante', 'subj']] },
+        { en: 'until six o’clock', t: [['bis', 'plain'], ['sechs', 'plain'], ['Uhr', 'obj']] },
+        { en: 'I work', t: [['ich', 'subj'], ['arbeite', 'verb']], end: '' },
+        { en: 'he drinks', t: [['er', 'subj'], ['trinkt', 'verb']], end: '' },
+        { en: 'you come (to a friend)', t: [['du', 'subj'], ['kommst', 'verb']], end: '' },
+      ],
+      sentences: [
+        { en: 'He’s drinking coffee tomorrow.', start: true, t: [['Er', 'subj'], ['trinkt', 'verb'], ['morgen', 'plain'], ['Kaffee', 'obj']], end: '.', tag: 'Position 2' },
+        { en: 'Tomorrow he’s drinking coffee.', start: true, t: [['Morgen', 'plain'], ['trinkt', 'verb'], ['er', 'subj'], ['Kaffee', 'obj']], end: '.', tag: 'Position 2', note: 'Same words, new start. The verb didn’t move, <b>er</b> did.' },
+        { en: 'Is he drinking coffee tomorrow?', t: [['Trinkt', 'verb'], ['er', 'subj'], ['morgen', 'plain'], ['Kaffee', 'obj']], end: '?', tag: 'Position 1', note: 'Yes/no question: the verb goes first.' },
+        { en: 'What is he drinking tomorrow?', t: [['Was', 'conn'], ['trinkt', 'verb'], ['er', 'subj'], ['morgen', 'plain']], end: '?', tag: 'Position 2' },
+        { en: 'Today I work until six o’clock.', start: true, t: [['Heute', 'plain'], ['arbeite', 'verb'], ['ich', 'subj'], ['bis', 'plain'], ['sechs', 'plain'], ['Uhr', 'plain']], end: '.', tag: 'Position 2' },
+        { en: 'Where are you from? (to a friend)', t: [['Woher', 'conn'], ['kommst', 'verb'], ['du', 'subj']], end: '?', tag: 'Position 2' },
+        { en: 'My aunt lives in Kumasi.', start: true, lead: 2, t: [['In', 'plain'], ['Kumasi', 'plain'], ['wohnt', 'verb'], ['meine', 'subj'], ['Tante', 'subj']], end: '.', tag: 'Position 2', note: '<b>In Kumasi</b> is two words but one position.' },
+        { en: 'Do you speak English? (formal)', t: [['Sprechen', 'verb'], ['Sie', 'subj'], ['Englisch', 'obj']], end: '?', tag: 'Position 1' },
+      ],
+      order(it, i, j) {
+        const want = it.t[i][1], got = it.t[j][0];
+        if (want === 'verb' && it.tag === 'Position 1') return 'Yes/no question: the <b>verb</b> goes first.';
+        if (want === 'verb' && it.tag) return `Not <b>${got}</b> yet. Position 1 is taken, so the <b>verb</b> comes now.`;
+        if (want === 'subj' && i && it.t[i - 1][1] === 'verb') return 'The <b>subject</b> comes right after the verb here.';
+        if (want === 'conn') return 'The question word goes first.';
+      },
+    },
     title: 'Verb an Position 2',
     tagline: 'In a German statement the conjugated verb is always the second element, whatever comes first.',
     prompt: 'Tap a word to hear it. Drag the words into a new order, or switch the sentence type, and watch the magenta verb: it holds position 2, except in yes/no questions.',

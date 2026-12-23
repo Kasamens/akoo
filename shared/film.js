@@ -289,7 +289,7 @@
     praesens: ['street', 'suitcase', 'cup'], artikel: ['room', 'plant', 'cup'], akkusativ: ['street', 'cup', 'books'], 'nicht-kein': ['park', 'plant', 'cup'], modalverben: ['park', 'ball', 'cup'], 'trennbare-verben': ['room', 'clock', 'cup'], possessivartikel: ['room', 'photo', 'books'],
     nebensaetze: ['room', 'lantern', 'books'], 'perfekt-praeteritum': ['station', 'suitcase'], wechselpraepositionen: ['room'], 'reflexive-verben': ['room', 'plant'], adjektivendungen: ['room', 'plant'], 'komparativ-superlativ': ['lake'],
     'als-wenn-bevor-nachdem': ['street', 'clock'], relativsaetze: ['street', 'photo', 'cup'], 'infinitiv-mit-zu': ['park', 'ball', 'clock'], 'konjunktiv-2': ['lake', 'plant'], passiv: ['room', 'radio', 'books'], genitiv: ['station', 'suitcase', 'clock'], 'verben-mit-praepositionen': ['station', 'clock', 'suitcase'], konnektoren: ['station', 'suitcase', 'cup'],
-    'zweiteilige-konnektoren': ['street', 'suitcase'], plusquamperfekt: ['station', 'clock'], 'n-deklination': ['room', 'books'], akoo: ['forest', 'cup', 'plant'], placement: ['park', 'books'], review: ['room', 'books'],
+    'zweiteilige-konnektoren': ['street', 'suitcase'], plusquamperfekt: ['station', 'clock'], 'n-deklination': ['room', 'books'], akoo: ['forest', 'cup', 'plant'], placement: ['park', 'books'], review: ['room', 'books'], 'tippen-satzbau': ['street', 'cup', 'books'],
   };
 
   // ---- the engine's film mode: shared/app.js hands over its materials, lights and floor ----

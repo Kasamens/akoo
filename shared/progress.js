@@ -86,6 +86,8 @@
       save();
       return l;
     },
+    // typing practice: { best: % of letters right, miss: [words to bring back] }
+    typing(id, rec) { const l = lesson(id); l.typing = Object.assign({}, l.typing, rec); save(); },
     lang: LANG,
     theme: () => prefs.theme || null,
     setTheme(t) { prefs.theme = t; if (ok) try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) { /* ignore */ } },
@@ -135,6 +137,10 @@
       if (+l.best) cur.best = Math.max(cur.best || 0, Math.min(+l.best, 99));
       if (+l.tries) cur.tries = Math.max(cur.tries || 0, Math.min(+l.tries, 9999));
       if (l.listened) cur.listened = earliest(cur.listened, String(l.listened).slice(0, 10));
+      if (l.typing && typeof l.typing === 'object') {
+        const a = cur.typing || {}, miss = x => (Array.isArray(x) ? x : []).filter(w => typeof w === 'string' && w.length < 40).slice(0, 60);
+        cur.typing = { best: Math.max(a.best || 0, Math.min(+l.typing.best || 0, 100)), miss: [...new Set(miss(a.miss).concat(miss(l.typing.miss)))] };
+      }
       if (cur.done && !wasDone) added++;
     }
     if (inc.last && inc.last.id && (!data.last || inc.last.at > data.last.at)) data.last = { id: String(inc.last.id), at: String(inc.last.at) };

@@ -473,3 +473,31 @@ dialog.fb::backdrop { background: rgba(5,7,10,.6); backdrop-filter: blur(3px); }
 #stage.film .tag.q,#stage.film .tag.plate{border:1px solid #b98a3c;border-radius:10px;background:linear-gradient(#fffaf0,#f3e3c4);color:#2b1c12;padding:7px 14px 5px;box-shadow:0 1px 0 #fff inset,0 8px 18px -6px rgba(30,14,4,.55)}
 #stage.film .tag.num{background:rgba(28,16,10,.62)}
 #stage.film .tag.num.on{background:var(--verb);outline:2px solid #ffe9bd}
+
+/* ---------- typing practice (shared/typing.js) ---------- */
+.ty, .ty-end { flex: 1 1 100%; display: grid; gap: 10px; min-width: 0; }
+.ty[hidden], .ty-end[hidden] { display: none; }
+.ty p, .ty-end p { margin: 0; }
+.ty-top { display: flex; align-items: center; gap: 12px; font: 500 .75rem var(--font-mono); color: var(--muted); }
+.ty-bar { flex: 1; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.ty-bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+.ty-cue { font-size: 1.1rem; } .ty-cue span { color: var(--muted); font-size: .9rem; margin-left: 6px; } .ty-cue em { font-style: normal; font-weight: 700; color: var(--fg); }
+.ty-field { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: text; }
+.ty-field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.ty-field input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; padding: 0; cursor: text; }
+.ty-line { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; font: 500 1.4rem/1.4 var(--font-mono); min-height: 1.4em; }
+.ty-w { display: inline-block; white-space: pre; border-bottom: 2px solid var(--line); }
+.ty-w.now { border-color: var(--muted); } .ty-w.ok { border-color: transparent; } .ty-w.ok.r-plain { color: var(--fg); }
+.ty-w .x { color: var(--bad); text-decoration: underline; text-decoration-thickness: 2px; } .ty-w .ghost { color: var(--muted); opacity: .75; }
+.ty-p { color: var(--muted); margin-left: -8px; }
+.ty-caret { display: inline-block; width: 2px; height: 1.1em; margin-right: -2px; vertical-align: -.2em; background: var(--accent); visibility: hidden; }
+.ty-field:focus-within .ty-caret { visibility: visible; animation: ty-blink 1.1s steps(1) infinite; }
+@keyframes ty-blink { 50% { opacity: 0; } }
+.ty-msg { min-height: 1.6em; font-size: .95rem; color: var(--muted); } .ty-msg.bad b, .ty-msg.good b { color: var(--fg); } .ty-msg.bad { color: var(--bad); } .ty-msg.good { color: var(--good); }
+.ty-keys, .ty-end .row { display: flex; flex-wrap: wrap; gap: 8px; } .ty-k { min-width: 44px; min-height: 44px; font-size: 1.05rem; } .ty-show { margin-left: auto; }
+a.btn { text-decoration: none; display: inline-block; } #body a.btn:not(.ghost) { color: #fff7f0; }
+/* while typing, a shorter stage keeps Akoo and the line in view together; on a phone it also makes room for the keyboard */
+body.ty-on #stage { height: clamp(190px, 44vh, 420px); scroll-margin-top: 12px; }
+.ty-snd { min-height: 30px; padding: 4px 10px; font-size: .78rem; }
+@media (max-width: 900px) { body.ty-on #stage { height: 190px; scroll-margin-top: 62px; } body.ty-on #prompt { display: none; } body.ty-on #controls > .group { display: none; } .ty-line { font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .ty-caret { animation: none !important; } .ty-bar i { transition: none; } }
