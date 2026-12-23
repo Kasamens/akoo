@@ -466,6 +466,22 @@
     const k = rowScale(ctx, size.w); ctx.fit(Math.max(9.4, size.w + 3.7), 5.5 * k + up, K.V(0, 1.02 * k - (lines - 1) * 0.6 + up / 2, 0), K.V(0, 0.2, 1));
   }
 
+  // Timeline lessons on a phone: the timeline shrinks to a small strip and the words come up close.
+  // o: rail (its height), gap (rail to the lowest row), low (room under it), parts (meshes), tags [[tag, x, dy, dy on a phone]].
+  // Returns layout(size, lines): the top row's height on a phone (camera set too), or null in the wide layout.
+  function timeline(ctx, K, o) {
+    const g = new K.T.Group(), s = 0.55; ctx.scene.add(g); o.parts.forEach(m => g.add(m));
+    return (size, lines) => {
+      const small = ctx.film && ctx.portrait, k = small ? s : 1;
+      g.scale.setScalar(k); g.position.y = o.rail * (1 - k);
+      o.tags.forEach(([t, x, dy, near]) => t.pos.set(x * k, o.rail + (small ? near || dy * 0.75 : dy), 0));
+      if (!small) return null;
+      const top = o.rail + o.gap + (lines - 1) * 1.25, lo = o.rail - o.low, hi = top + 2.5;
+      ctx.fit(Math.max(7.4, size.w + 0.8), hi - lo, K.V(0, (hi + lo) / 2, 0), K.V(0, 0.2, 1));
+      return top;
+    };
+  }
+
   function filmBench(ctx, K, o) {
     const F = window.FILM, V = K.V, scene = ctx.scene, co = company(ctx, K), racks = [], legs = []; let top = null;
     const small = o.legs == null && !o.hang && !o.bare ? ctx.film.props().map((n, i) => { const g = new K.T.Group(), p = prop(ctx, n); if (i) { g.add(F.cakeStand()); p.position.y = 0.44; p.scale.setScalar(0.82); } g.add(p); scene.add(g); return g; }) : [];
@@ -642,5 +658,5 @@
     return { dispose() { for (const k in L) el.removeEventListener(k, L[k]); el.style.cursor = ''; } };
   }
 
-  window.GK = { rowFit, company, sculpted, beamMat, cafeScene, kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
+  window.GK = { timeline, rowFit, company, sculpted, beamMat, cafeScene, kit, cap, attr, say, ex, table, R, gear, makeFigure, stageRow, bench, arc, piston, chipScene };
 })();

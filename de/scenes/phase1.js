@@ -238,15 +238,14 @@
       const K = kit(ctx), T = ctx.THREE;
       ctx.backdrop({ center: K.V(0, 0, -2) });
       // clockwork timeline
-      const rail = K.cyl(0.09, 0.09, 12, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -0.9, 0);
-      for (let i = 0; i <= 10; i++) K.at(K.box(0.07, i % 5 ? 0.3 : 0.55, 0.07, 'brass', { ink: 0.5 }), -5.5 + i * 1.1, -0.9, 0);
+      const rail = K.cyl(0.09, 0.09, 12, 'brass', 12), parts = [rail]; rail.rotation.z = Math.PI / 2; K.at(rail, 0, -0.9, 0);
+      for (let i = 0; i <= 10; i++) parts[i + 1] = K.at(K.box(0.07, i % 5 ? 0.3 : 0.55, 0.07, 'brass', { ink: 0.5 }), -5.5 + i * 1.1, -0.9, 0);
       const shelf = ctx.film ? window.GK.bench(ctx, K, { legs: -2.75 }) : null;
       const g1 = K.at(gear(K, 0.9, 12, 'brass'), -6.6, -0.9, -0.1);
       const g2 = K.at(gear(K, 0.5, 8, 'copper'), -5.6, -2.0, -0.2);
       const now = K.cyl(0, 0.25, 0.5, 'verb2', 14); now.rotation.z = Math.PI; K.at(now, 5.6, -0.25, 0);
       const ev = K.at(K.sph(0.24, 'verb'), -2.2, -0.9, 0);
-      K.tag('<b>jetzt</b>', K.V(5.6, 0.25, 0));
-      K.tag('<b>Vergangenheit</b>', K.V(-2.2, -1.6, 0));
+      const tl = window.GK.timeline(ctx, K, { rail: -0.9, gap: 1.95, low: 1.1, parts: [...parts, g1, g2, now, ev], tags: [[K.tag('<b>jetzt</b>', K.V()), 5.6, 1.15], [K.tag('<b>Vergangenheit</b>', K.V()), -2.2, -0.7]] });
       const style = K.tag('', K.V(0, 2.5, 0), 'q');
       const row = ctx.words([['S', 'ich', 'subj'], ['aux', 'bin', 'verb'], ['prat', 'fuhr', 'verb'], ['R', 'nach Hamburg', 'obj'], ['part', 'gefahren', 'verb2'], ['d', '.', 'punct']]);
       row.root.position.y = 1.1;
@@ -255,9 +254,10 @@
       function render() {
         const D = PV[verb];
         const keys = tense === 'perfekt' ? ['S', 'aux', 'R', 'part', 'd'] : ['S', 'prat', 'R', 'd'];
-        const size = row.arrange(keys, { text: { S: D.S, aux: D.aux, prat: D.prat, R: D.R, part: D.part, d: '.' }, maxW: ctx.portrait ? (ctx.film ? 10 : 6.5) : 30, snap: first });
-        if (shelf) shelf(size, Math.round(size.h / 1.25), K.V(0, 1.1, 0));
-        ctx.fit(Math.max(14, size.w + 2), (ctx.film ? 7.6 : 6) + size.h, K.V(0, (ctx.film ? 1.0 : 0.4) - (size.h - 1.25) / 2, 0), K.V(0, 0.25, 1));
+        const size = row.arrange(keys, { text: { S: D.S, aux: D.aux, prat: D.prat, R: D.R, part: D.part, d: '.' }, maxW: ctx.portrait ? 6.5 : 30, snap: first });
+        const near = tl(size, Math.round(size.h / 1.25)); row.root.position.y = near == null ? 1.1 : near; style.pos.y = near == null ? 2.5 : near + 1.4;
+        if (shelf) shelf(size, Math.round(size.h / 1.25), K.V(0, row.root.position.y, 0));
+        if (near == null) ctx.fit(Math.max(14, size.w + 2), (ctx.film ? 7.6 : 6) + size.h, K.V(0, (ctx.film ? 1.0 : 0.4) - (size.h - 1.25) / 2, 0), K.V(0, 0.25, 1));
         style.set(tense === 'perfekt' ? 'gesprochen · Perfekt' : 'geschrieben · Präteritum');
         if (!first) { angle += Math.PI / 3; K.after(0.3, () => { tense === 'perfekt' ? (ctx.pop(row.blocks.aux), ctx.pop(row.blocks.part)) : ctx.pop(row.blocks.prat); }); }
         first = false;

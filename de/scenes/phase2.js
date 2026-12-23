@@ -97,12 +97,11 @@
     mount(ctx) {
       const K = kit(ctx), T = ctx.THREE;
       ctx.backdrop({ center: K.V(0, 0, -2) });
-      const rail = K.cyl(0.08, 0.08, 13, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -2.4, 0);
-      for (let i = 0; i <= 12; i++) K.at(K.box(0.06, i % 4 ? 0.26 : 0.5, 0.06, 'brass', { ink: 0.5 }), -6 + i, -2.4, 0);
-      K.at(gear(K, 0.7, 10, 'brass'), -7.1, -2.4, -0.1);
+      const rail = K.cyl(0.08, 0.08, 13, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -2.4, 0); const parts = [rail];
+      for (let i = 0; i <= 12; i++) parts[i + 1] = K.at(K.box(0.06, i % 4 ? 0.26 : 0.5, 0.06, 'brass', { ink: 0.5 }), -6 + i, -2.4, 0);
+      parts.push(K.at(gear(K, 0.7, 10, 'brass'), -7.1, -2.4, -0.1));
       const now = K.cyl(0, 0.22, 0.45, 'verb2', 12); now.rotation.z = Math.PI; K.at(now, 0, -1.85, 0);
-      K.tag('<b>jetzt</b>', K.V(0, -1.3, 0));
-      K.tag('Vergangenheit', K.V(-4, -3.1, 0)); K.tag('Zukunft', K.V(4, -3.1, 0));
+      const marks = [[K.tag('<b>jetzt</b>', K.V()), 0, 1.1, -0.525], [K.tag('Vergangenheit', K.V()), -4, -0.7], [K.tag('Zukunft', K.V()), 4, -0.7]];
       // markers: copper = Nebensatz event, magenta = Hauptsatz event
       const subM = [0, 1, 2].map(() => K.at(K.sph(0.2, 'conn'), 0, -2.4, 0.15));
       const mainM = [0, 1, 2].map(() => K.at(K.sph(0.2, 'verb'), 0, -2.4, 0.15));
@@ -111,8 +110,8 @@
       tSub.obj = subM[0]; tMain.obj = mainM[0];
       const goal = new Map();
       [...subM, ...mainM, span].forEach(m => goal.set(m, { x: m.position.x, s: 1 }));
-      const S = stageRow(ctx, K, { pos: K.V(0, 1.2, 0), maxP: ctx.film ? 9.5 : 0 });
-      const fitBench = bench(ctx, K, { legs: -3.5 });
+      const S = stageRow(ctx, K, { pos: K.V(0, 1.2, 0) });
+      const fitBench = bench(ctx, K, { legs: -3.5 }), strip = window.GK.timeline(ctx, K, { rail: -2.4, gap: 2.25, low: 1.0, parts: [...parts, now, ...subM, ...mainM, span], tags: marks });
       let c = 'als', order = 'sub', first = true;
       const out = K.readout();
       function render() {
@@ -124,8 +123,9 @@
         const rest = [...mR.map((_, i) => 'mR' + i), ...mE.map((_, i) => 'mE' + i)];
         const keys = order === 'sub' ? [...sub, 'c', 'mV', 'mS', ...rest, 'd'] : ['mS', 'mV', ...rest, 'c', ...sub, 'd'];
         const size = S.show(tokens, keys, { snap: first });
-        fitBench(size, S.lines, K.V(0, 1.2, 0));
-        ctx.fit(Math.max(14.5, size.w + 2), (ctx.film ? 8.8 : 6.4) + size.h, K.V(0, (ctx.film ? 0.35 : -0.4) - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
+        const near = strip(size, S.lines); S.row.root.position.y = near == null ? 1.2 : near;
+        fitBench(size, S.lines, K.V(0, S.row.root.position.y, 0));
+        if (near == null) ctx.fit(Math.max(14.5, size.w + 2), (ctx.film ? 8.8 : 6.4) + size.h, K.V(0, (ctx.film ? 0.35 : -0.4) - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
         // timeline
         const tl = D.tl;
         [...subM, ...mainM].forEach(m => { goal.get(m).s = 0; });

@@ -223,23 +223,25 @@
     mount(ctx) {
       const K = kit(ctx);
       ctx.backdrop({ center: K.V(0, 0, -2) });
-      const rail = K.cyl(0.08, 0.08, 12, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -2.6, 0);
-      for (let i = 0; i <= 11; i++) K.at(K.box(0.06, i % 4 ? 0.26 : 0.5, 0.06, 'brass', { ink: 0.5 }), -5.5 + i, -2.6, 0);
+      const rail = K.cyl(0.08, 0.08, 12, 'brass', 12); rail.rotation.z = Math.PI / 2; K.at(rail, 0, -2.6, 0); const parts = [rail];
+      for (let i = 0; i <= 11; i++) parts[i + 1] = K.at(K.box(0.06, i % 4 ? 0.26 : 0.5, 0.06, 'brass', { ink: 0.5 }), -5.5 + i, -2.6, 0);
       const legs = { legs: -3.75 };
       const g1 = K.at(gear(K, 0.8, 11, 'brass'), -6.7, -2.6, -0.1);
       const now = K.cyl(0, 0.22, 0.45, 'verb2', 12); now.rotation.z = Math.PI; K.at(now, 5, -2.05, 0);
-      K.tag('<b>jetzt</b>', K.V(5, -1.5, 0));
+      const nowTag = K.tag('<b>jetzt</b>', K.V());
       const early = K.at(K.sph(0.26, 'conn'), -3, -2.6, 0.15), late = K.at(K.sph(0.26, 'verb'), 0, -2.6, 0.15);
       const tE = K.tag('', K.V(0, 0.6, 0)), tL = K.tag('', K.V(0, ctx.film ? -0.8 : 0.6, 0)); tE.obj = early; tL.obj = late;
-      const S = stageRow(ctx, K, { pos: K.V(0, 1, 0), maxP: ctx.film ? 9.5 : 0 });
-      const fitBench = bench(ctx, K, legs);
+      const S = stageRow(ctx, K, { pos: K.V(0, 1, 0) });
+      const fitBench = bench(ctx, K, legs), strip = window.GK.timeline(ctx, K, { rail: -2.6, gap: 2.7, low: 1.8, parts: [...parts, g1, now, early, late], tags: [[nowTag, 5, 1.1]] });
       let ex1 = 'bahnhof', first = true, spin = 0, shown = 0;
       const out = K.readout();
       function render() {
         const D = PQ[ex1];
         const size = S.show(D.t, null, { snap: first });
-        fitBench(size, S.lines, K.V(0, 1, 0));
-        ctx.fit(Math.max(13, size.w + 2), (ctx.film ? 9 : 6.6) + size.h, K.V(0, (ctx.film ? 0.15 : -0.6) - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
+        const near = strip(size, S.lines); S.row.root.position.y = near == null ? 1 : near;
+        if (ctx.film) { tE.pos.y = near == null ? 0.6 : 0.95; tL.pos.y = near == null ? -0.8 : -1.0; }
+        fitBench(size, S.lines, K.V(0, S.row.root.position.y, 0));
+        if (near == null) ctx.fit(Math.max(13, size.w + 2), (ctx.film ? 9 : 6.6) + size.h, K.V(0, (ctx.film ? 0.15 : -0.6) - (S.lines - 1) * 0.4, 0), K.V(0, 0.22, 1));
         tE.set(`<b>früher</b>${D.early}<br>Plusquamperfekt`); tL.set(`<b>später</b>${D.late}<br>Präteritum`);
         if (!first) { spin -= Math.PI / 2; S.pop(D.pq); ctx.pop(early); }
         first = false;
