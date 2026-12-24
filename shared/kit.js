@@ -288,7 +288,7 @@
     const K = kit(ctx);
     ctx.backdrop({ center: K.V(0, 0, -2) });
     const S = stageRow(ctx, K, { pos: K.V(0, 0, 0) });
-    const fitBench = bench(ctx, K);
+    const fitBench = bench(ctx, K, { tall: true });
     const tag = K.tag('', K.V(0, 1.4, 0), 'q');
     const st = Object.assign({}, cfg.state);
     let first = true;
@@ -300,9 +300,9 @@
       if (ctx.film) rowFit(ctx, K, size, S.lines); else ctx.fit(Math.max(7.5, size.w + 2), 4.1 + size.h, K.V(0, 0.45 - (S.lines - 1) * 0.62, 0), K.V(0, 0.48, 1));
       // the tag points at the block the rule changes, and its added ending is picked out
       const pk = b.pop && b.pop.find(k => S.keys.includes(k));
-      if (pk) { const p = S.at(pk); tag.pos.set(p.x, p.y + 1.3, p.z); tag.to = K.V(p.x, p.y + 0.44, p.z); }
+      if (pk) { const p = S.at(pk), low = ctx.film && p.y < -0.6; tag.pos.set(p.x, (low ? 0 : p.y) + 1.3, p.z); tag.to = low ? null : K.V(p.x, p.y + 0.44, p.z); } // a word on a lower row: the label stays above the whole sentence
       else { tag.pos.set(0, 1.4, 0); tag.to = null; }
-      tag.el.classList.toggle('lead', !!pk && !!b.tag);
+      tag.el.classList.toggle('lead', !!tag.to && !!b.tag);
       const th = b.tag || '';
       tag.set(/</.test(th) ? th : th.replace(/(\+\s*)(\S+)\s*$/, '$1<em>$2</em>'));
       if (!first && b.pop) S.pop(b.pop);
@@ -463,7 +463,7 @@
   function rowFit(ctx, K, size, lines, o) {
     const up = (o && o.up) || 0;
     if (ctx.portrait) { const w = Math.max(6.9, size.w + 1), h = w * 0.9 + (lines - 1) * 1.2 + up * 0.6; ctx.fit(w, h, K.V(0, 1.3 - (lines - 1) * 0.5 + up * 0.3, 0), K.V(0, 0.2, 1)); return; }
-    const k = rowScale(ctx, size.w); ctx.fit(Math.max(9.4, size.w + 3.7), 5.5 * k + up, K.V(0, 1.02 * k - (lines - 1) * 0.6 + up / 2, 0), K.V(0, 0.2, 1));
+    const k = rowScale(ctx, size.w); ctx.fit(Math.max(9.4, size.w + 3.7 + (k - 1)), 5.5 * k + up, K.V(0, 1.02 * k - (lines - 1) * 0.6 + up / 2, 0), K.V(0, 0.2, 1));
   }
 
   // Timeline lessons on a phone: the timeline shrinks to a small strip and the words come up close.
@@ -496,7 +496,7 @@
       if (o.legs == null) { top.position.set(base.x, y, base.z); ctx.film.back = V(base.x, y - 0.462, base.z - 1.9); }
       else { const ex = wide ? 1.7 : 0; K.resize(top, w + 1.1 + ex, 0.26, 1.7); top.position.set(base.x - ex / 2, y - 0.6, base.z - 0.1); legs.forEach((l, i) => { const h = y - 0.73 - o.legs; l.scale.set(1, h, 1); l.position.set(base.x + (i ? w / 2 + 0.1 : -w / 2 - 0.1 - ex * 0.8), o.legs, base.z - 0.2); }); }
       const deck = o.legs == null ? y - 0.462 : y - 0.47;
-      if (o.noCast); else if (wide) co.at(base.x - w / 2 - 0.62 * k - 0.1, deck, base.z - (o.legs == null ? 0.75 : 0.3), 1.03 * (o.legs == null ? k : Math.min(k, 1.2)), 0.5); else co.at(base.x - w / 2 + 0.62, deck, base.z - 1.1, 0.9 + (lines - 1) * 0.36, 0.45);
+      if (o.noCast); else if (wide) co.at(base.x - w / 2 - 0.62 * k - 0.1, deck, base.z - (o.legs == null ? 0.75 : 0.3), 1.03 * (o.legs == null ? k : Math.min(k, 1.2)), 0.5); else co.at(base.x - w / 2 + 0.62, deck, base.z - 1.1, o.tall && lines === 1 ? 1.24 : 0.9 + (lines - 1) * 0.36, 0.45);
       small.forEach((g, i) => { g.visible = wide || i === 0; const s = wide ? k : 0.95; g.scale.setScalar(s); if (wide) g.position.set(i ? base.x + w / 2 - 0.9 * k : base.x + w / 2 + 0.62 * k, deck, base.z - (i ? 1.15 : 0.45)); else g.position.set(base.x + w / 2 - 0.6, deck, base.z - 1.15); g.rotation.y = i ? 0.25 : -0.3; });
     };
   }

@@ -20,6 +20,7 @@
 
   // an African grey parrot (the akoo of Ghana's forests) from simple painted shapes
   function parrot(ctx, K) {
+    if (ctx.film) { const c = window.GK.company(ctx, K), p = { userData: {}, position: { set() {} } }; return { group: p, talk() {}, flap() { c.bird.userData.yes(); K.after(0.24, () => c.shed(5)); } }; }
     const T = K.T, g = new T.Group(), head = new T.Group(), wingL = new T.Group(), wingR = new T.Group();
     const body = K.sph(0.55, 'neutral'); body.scale.set(0.85, 1.15, 0.8); g.add(body);
     const belly = K.sph(0.42, 'paper', { ink: 0.5 }); belly.scale.set(0.75, 1, 0.5); belly.position.set(0, -0.08, 0.3); g.add(belly);
@@ -161,9 +162,9 @@
       const K = kit(ctx);
       ctx.backdrop({ center: K.V(0, 0, -2) });
       const S = stageRow(ctx, K, { pos: K.V(0, 0, 0) });
-      const fitBench = bench(ctx, K);
+      const fitBench = bench(ctx, K, { noCast: true });
       const P = parrot(ctx, K);
-      const branch = K.at(K.cyl(0.12, 0.14, 3.2, 'wood', 12), 0, 0, -0.3); branch.rotation.z = Math.PI / 2;
+      const branch = K.at(K.cyl(0.12, 0.14, 3.2, 'wood', 12), 0, 0, -0.3); branch.rotation.z = Math.PI / 2; branch.visible = !ctx.film;
       const bubble = K.tag('', K.V(0, 0, 0), 'q');
       let k = 'cafe', mode = 'chunk', first = true, spoken = '';
       const out = K.readout();
@@ -178,10 +179,10 @@
         const top = 2.4;
         P.group.userData.y = top; P.group.position.set(0, top, -0.3);
         branch.position.set(0, top - 0.78, -0.3);
-        bubble.pos.set(ctx.portrait ? 0 : 1.3, top + 1.5, 0);
+        if (ctx.film) { const k = ctx.portrait ? 1.3 : 1.45; window.GK.company(ctx, K).at(ctx.portrait ? 0 : -0.9, -0.462 - (S.lines - 1) * 1.25, -1.15, k + (S.lines - 1) * 0.42, 0.3); bubble.pos.set(ctx.portrait ? 0.6 : 1.7, ctx.portrait ? 4.1 : 2.9, 0); } else bubble.pos.set(ctx.portrait ? 0 : 1.3, top + 1.5, 0);
         spoken = glue(C.w, C.r);
         bubble.set(mode === 'chunk' ? `«\u202f${spoken}\u202f»` : 'Mot … à … mot');
-        ctx.fit(Math.max(8, size.w + 2), size.h + 5.6, K.V(0, 1.35 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
+        if (ctx.film) window.GK.rowFit(ctx, K, size, S.lines, { up: 1.5 }); else ctx.fit(Math.max(8, size.w + 2), size.h + 5.6, K.V(0, 1.35 - (S.lines - 1) * 0.62, 0), K.V(0, 0.25, 1));
         if (!first) { P.flap(); if (mode === 'chunk') S.pop(keys.filter(x => C.r[+x.slice(1)] !== 'punct')); }
         first = false;
         out.innerHTML = `<span class="de">${spoken}</span> ${say(spoken)} <span>· ${C.en}</span><br>${mode === 'chunk'

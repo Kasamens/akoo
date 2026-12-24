@@ -26,7 +26,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%9C%3C/text%3E%3C/svg%3E">
 <script>
 window.AKOO = {
-  lang: 'fr', voice: 'fr', name: 'Français',
+  lang: 'fr', voice: 'fr', name: 'Français', film: true, // film look: shared/film.js
+ 
   levels: { 0: 'Start here', 1: 'A1 · Beginner', 2: 'A2 · Elementary', 3: 'B1 · Intermediate' },
   ui: {
     listen: 'écouter', listenLabel: 'Écouter', novoice: 'No French voice was found on this device, so the ▶ écouter buttons are hidden.',
@@ -37,7 +38,7 @@ window.AKOO = {
 <script src="../shared/progress.js?v=4aa42b58"></script>
 <link rel="preload" href="../shared/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../shared/fonts/fonts.css?v=9f851a58">
-<link rel="stylesheet" href="../shared/style.css?v=d3c65b22">
+<link rel="stylesheet" href="../shared/style.css?v=f12766cf">
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="theme-color" content="#11151b" media="(prefers-color-scheme: dark)">
@@ -141,11 +142,12 @@ window.AKOO = {
 
 
 <script src="../shared/vendor/three.min.js?v=9274bbce"></script>
+<script src="../shared/film.js?v=7a746ab6"></script>
 <script src="../shared/app.js?v=77142a48"></script>
-<script src="../shared/kit.js?v=1540d869"></script>
+<script src="../shared/kit.js?v=257499ef"></script>
 <script src="../shared/vocab.js?v=3a5163ba"></script>
 <script src="../shared/review.js?v=045ed179"></script>
-<script src="scenes/start.js?v=47d8f301"></script>
+<script src="scenes/start.js?v=08c23679"></script>
 <script src="scenes/a1.js?v=cd227301"></script>
 <script src="scenes/a2.js?v=5307ce10"></script>
 <script src="scenes/b1.js?v=23acf037"></script>
