@@ -874,6 +874,20 @@
     head.insertAdjacentHTML('beforeend', `<p class="continue"><a href="#${t.id}">Continue where you left off: ${wk(t)} · ${t.title} →</a></p>`);
   }
 
+  // "Go to quiz" under the lesson title. It scrolls without a new history entry, so Back still leaves the lesson.
+  function quizLink(sec, id) {
+    const old = document.querySelector('main .head .jump'); if (old) old.remove();
+    if (!sec) return;
+    sec.id = sec.id || 'quiz';
+    document.querySelector('main .head').insertAdjacentHTML('beforeend', `<div class="jump"><a class="btn ghost" href="#${id}/${sec.id}">Go to quiz ↓</a></div>`);
+    document.querySelector('.jump a').addEventListener('click', e => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault(); e.stopPropagation();
+      sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      const h = sec.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
+    });
+  }
+
   function show(id, remount) {
     const s = scenes.find(x => x.id === id) || pages.find(x => x.id === id) || scenes[0];
     const isPage = pages.includes(s);
@@ -897,11 +911,13 @@
     body.innerHTML = s.body || '';
     const qel = body.querySelector('[data-quiz]');
     if (qel && s.quiz) quiz(qel, s.quiz, s.id);
+    quizLink(isPage ? null : qel && s.quiz && qel.closest('section'), s.id);
     if (window.AkooPodcast) window.AkooPodcast.mount(body, s.id); // adds a Hören player if this lesson has an episode
     if (window.AkooVocab) window.AkooVocab.mount(body, s); // word list with listen buttons, if the lesson has vocab
     if (window.AkooTyping) window.AkooTyping.link(body, s); // way into typing practice, if the lesson has it
     if (window.AkooProgress && !isPage) window.AkooProgress.open(s.id, s.id !== 'akoo');
     if (window.AkooReview) AkooReview.today(isPage ? null : s); // "Today: 5 to review"
+    if (window.AkooKeep) AkooKeep.show(!isPage); // iPhone and iPad: how to keep progress (shared/keep.js)
     paintContinue(s);
     nav.querySelectorAll('a[data-id]').forEach(a => a.setAttribute('aria-current', a.dataset.id === s.id ? 'page' : 'false'));
     if (!isPage) openLevelOf(s.id); // the lesson being shown is never hidden in a folded level

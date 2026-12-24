@@ -476,7 +476,7 @@
       g.scale.setScalar(k); g.position.y = o.rail * (1 - k);
       o.tags.forEach(([t, x, dy, near]) => t.pos.set(x * k, o.rail + (small ? near || dy * 0.75 : dy), 0));
       if (!small) return null;
-      const top = o.rail + o.gap + (lines - 1) * 1.25, lo = o.rail - o.low, hi = top + 2.5;
+      const top = o.rail + o.gap + (lines - 1) * 1.25, lo = o.rail - o.low, hi = top + 2.95; // room for Akoo's head above the top row
       ctx.fit(Math.max(7.4, size.w + 0.8), hi - lo, K.V(0, (hi + lo) / 2, 0), K.V(0, 0.2, 1));
       return top;
     };

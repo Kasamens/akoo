@@ -832,8 +832,10 @@
         });
       });
       layout(); select(false);
-      const doFit = () => ctx.fit(4 * CW + 2.2, 4 * CH + 4.4, K.V(0, 0.35, -1), K.V(0.35, 0.3, 1));
-      doFit(); if (ctx.film) window.GK.company(ctx, K).at(ctx.portrait ? 2.9 : 5.1, -2 * CH - 0.17, ctx.portrait ? 1.3 : 0.6, ctx.portrait ? 0.9 : 1.35, -0.35);
+      // on a phone Akoo stands beside the shelf, never in front of the endings, and the camera makes room
+      const small = ctx.film && ctx.portrait;
+      ctx.fit(4 * CW + (small ? 3.1 : 2.2), 4 * CH + 4.4, K.V(small ? 0.5 : 0, 0.35, -1), K.V(0.35, 0.3, 1));
+      if (ctx.film) window.GK.company(ctx, K).at(small ? 4.5 : 5.1, -2 * CH - 0.17, 0.6, small ? 0.8 : 1.35, -0.35);
       first = false;
       return { dispose() { ctx.renderer.domElement.removeEventListener('pointerdown', onDown); } };
     },
