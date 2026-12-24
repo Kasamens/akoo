@@ -27,7 +27,7 @@ Live: **[kasamens.github.io/akoo](https://kasamens.github.io/akoo/)**
 ```
 index.html          language picker
 de/ fr/ es/         course pages, scenes/ (one file per lesson), de/podcast/ (episodes + transcripts)
-shared/             engine (app.js), UI kit, quiz, progress, podcast player, analytics, styles
+shared/             engine (app.js), UI kit, quiz, progress (progress.js, and keep.js for the iPhone Home Screen prompt), podcast player, analytics, styles
 privacy/ thanks/    privacy notice and thanks page
 de/l/ fr/l/ es/l/   generated: one static page per lesson (for search engines), see below
 sw.js               service worker (offline); manifest.webmanifest + icons/ (installable app)
