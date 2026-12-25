@@ -277,6 +277,7 @@ function lessonCheck(browser, origin, lang, lesson) {
       }
       return {
         stage, title: text('title'), body: text('body'), controls: text('controls'),
+        quizLink: !!document.querySelector('.head .jump a') && !!document.getElementById(document.querySelector('.head .jump a').hash.split('/')[1])?.querySelector('[data-quiz]'),
         quiz: document.querySelector('#body [data-quiz]') ? document.querySelectorAll('#body [data-quiz] li.q').length : null,
         emptyQuestions: [...document.querySelectorAll('#body [data-quiz] li.q')].flatMap((li, i) => (li.querySelector('.qt')?.textContent.trim() && li.querySelector('.opts button') ? [] : [i + 1])),
       };
@@ -291,6 +292,7 @@ function lessonCheck(browser, origin, lang, lesson) {
     if (lesson.bodyText === 0 || !seen.body) failures.push('body text is missing');
     if (seen.quiz === null) failures.push('quiz is missing (the body has no <div data-quiz></div>)');
     else if (seen.quiz !== QUESTIONS) failures.push(`quiz has ${seen.quiz} questions, expected ${QUESTIONS}`);
+    if (seen.quiz && !seen.quizLink) failures.push('the "Go to quiz" button is missing or leads nowhere');
     if (seen.emptyQuestions.length) failures.push(`quiz question ${seen.emptyQuestions.join(', ')} has no text or no answers`);
   });
 }
@@ -310,6 +312,39 @@ function switchingCheck(browser, origin, lang, lessons) {
       failures.push(...errors.splice(0).map(e => `${from} → ${to}: ${e}`));
     }
   }, TIMEOUT + lessons.length * 5000);
+}
+
+// Keeping progress on an iPhone (shared/keep.js): asked only once there is something to lose, and the code it
+// copies in the browser brings the progress into an empty Home Screen app.
+async function keepCheck(browser, origin, lang, id) {
+  const visit = (app, code) => check(browser, origin, async (page, failures) => {
+    await page.addInitScript(app => {
+      Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1' });
+      Object.defineProperty(navigator, 'standalone', { value: app });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copied = t; return Promise.resolve(); } } });
+    }, app);
+    const open = async () => { await page.goto('about:blank'); await page.goto(`${origin}${PREFIX}${lang}/#${id}`, { waitUntil: 'load' }); await showing(page, id); };
+    const cards = () => page.locator('.keep').count();
+    const press = k => page.evaluate(k => document.querySelector(`.keep [data-k="${k}"]`).click(), k);
+    await open();
+    if (!app) {
+      if (await cards()) failures.push('the prompt shows before there is any progress');
+      await page.evaluate(id => AkooProgress.quiz(id, 5), id);
+      await open();
+      if (!(await cards())) { failures.push('no prompt although there is progress to lose'); return; }
+      await press('how'); await press('copy');
+      code.text = await page.evaluate(() => window.__copied);
+      await press('later'); await open();
+      if (await cards()) failures.push('the prompt comes straight back after "Not now"');
+    } else {
+      if (!(await page.locator('.keep textarea').count())) { failures.push('the empty Home Screen app does not ask for a progress code'); return; }
+      await page.evaluate(t => { document.querySelector('.keep textarea').value = t; }, code.text || '');
+      await press('go');
+      if ((await page.evaluate(() => AkooProgress.count())) !== 1) failures.push('the copied code did not restore the progress');
+    }
+  });
+  const code = {};
+  return [...await visit(false, code), ...await visit(true, code)];
 }
 
 // Typing practice: every item accepts its own answer (also typed as ae, oe, ue, ss) and every hint belongs to a word;
@@ -512,6 +547,7 @@ async function main() {
       report(`${course.lang}/ `, 'course setup', '', failures);
       const results = await pool(chosen, l => `${course.lang}/#${l.id}`, l => lessonCheck(browser, server.origin, course.lang, l));
       chosen.forEach((l, i) => report(`${course.lang}/#`, l.id, l.title, results[i]));
+      if (chosen.length) report(`${course.lang}/ `, 'keeping progress on an iPhone', '', await patiently(`${course.lang}/ keeping progress`, () => keepCheck(browser, server.origin, course.lang, chosen[0].id)));
       const typed = chosen.filter(l => l.typing);
       const drills = await pool(typed, l => `${course.lang}/#tippen-${l.id}`, l => typingCheck(browser, server.origin, course.lang, l.id));
       typed.forEach((l, i) => report(`${course.lang}/#`, `tippen-${l.id}`, 'typing practice', drills[i]));

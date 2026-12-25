@@ -66,56 +66,17 @@
     body: `
 <section>
   <p class="rule">If a parrot can learn to talk, so can you, given the right material and direction.</p>
-  <p><b>Akoo</b> means parrot in Twi. Ghana’s forests are home to the African grey parrot, the species best known for learning human words. The idea behind the app is simple: if a bird can pick up a language, a person with a clear path and good material can too. This path starts from zero (A1), goes through A2 and ends at B1, one grammar rule a week, each as a small 3D world you can play with.</p>
-</section>
-<section id="protect">
-  <div class="try">
-    <h3>Protect the real Akoo</h3>
-    <p>The bird this app is named after is in trouble. The grey parrot has been listed as <b>Endangered</b> on the IUCN Red List since 2016, mainly because of trapping for the pet trade and loss of forest. In Ghana, a study published in 2016 found its numbers had fallen by 90 to 99% since 1992: the parrot was “virtually eliminated” from the country whose language gave Akoo its name.</p>
-    <p>The <a href="https://parrots.org/about-wpt/programs-projects/grey-parrot-protection/" target="_blank" rel="noopener">World Parrot Trust’s Grey Parrot Program</a> has worked to save the species since 2001. Its work includes:</p>
-    <ul>
-      <li><b>Stopping the trade:</b> it helped enforce wildlife laws across West and Central Africa, and campaigned successfully to move the species to CITES Appendix I, which bans international commercial trade.</li>
-      <li><b>Rescue and release:</b> it has rescued, treated and returned hundreds of trafficked parrots to the wild, with a mobile veterinary team and care centres.</li>
-      <li><b>Research and habitat:</b> it studies wild populations and works with local communities to protect forests and nesting trees.</li>
-      <li><b>Local partners:</b> it trains in-country teams in veterinary care, rescue, nest monitoring and law enforcement.</li>
-    </ul>
-    <p>How you can help:</p>
-    <ul>
-      <li>Never buy a wild-caught parrot. If you want a bird, ask where it came from.</li>
-      <li>Share this page or the Trust’s program with friends, especially in Ghana and West Africa.</li>
-      <li><a href="https://parrots.org/donate/" target="_blank" rel="noopener">Donate to the World Parrot Trust</a>.</li>
-    </ul>
-    <p class="fine">Akoo is an independent learning project and is not affiliated with the World Parrot Trust. Sources: <a href="https://parrots.org/about-wpt/programs-projects/grey-parrot-protection/" target="_blank" rel="noopener">World Parrot Trust</a>, <a href="https://datazone.birdlife.org/species/factsheet/grey-parrot-psittacus-erithacus/details" target="_blank" rel="noopener">BirdLife International / IUCN Red List</a>, Annorbah, Collar &amp; Marsden (2016), <i>Ibis</i>.</p>
-  </div>
+  <p><b>Akoo</b> means parrot in Twi. Ghana’s forests are home to the African grey parrot, the species best known for learning human words. This path starts from zero (A1) and ends at B1, one grammar rule a week, each as a small 3D world you can play with.</p>
 </section>
 <section>
-  <h2>How parrots learn to speak</h2>
+  <h2>Four things to copy from a parrot</h2>
   <ul>
-    <li><b>They are vocal learners.</b> Very few animals can copy new sounds: humans, songbirds, parrots, hummingbirds, and a few mammals such as bats, whales and elephants. In 2015 Duke researchers found that parrot brains have a “core” vocal learning system wrapped in an extra “shell”. Other songbirds lack the shell, and the team suggests it may help explain why parrots are such good imitators.</li>
-    <li><b>They learn from a flock, not from a speaker.</b> In the wild, a young parrot copies the calls of its group. A pet parrot treats its human family as its flock. Early lab attempts to teach mimic birds with recorded voices in isolation taught them little or nothing.</li>
-    <li><b>Social, meaningful practice works best.</b> Irene Pepperberg trained Alex, an African grey, with the <i>model/rival</i> method. Two people take turns: one asks “What’s this?”, the other answers and gets the object as a reward. The trainers swap roles, so the bird sees that words are a two-way exchange. Labels were for things Alex actually wanted. In her 1994 study, live tutoring beat video and audio recordings.</li>
-    <li><b>They practise alone.</b> Pepperberg recorded the parrots talking to themselves when no one was around, trying out sounds and new combinations. It is like a toddler talking in the cot before sleep.</li>
-    <li><b>They recombine what they know.</b> The lab’s birds built new labels from old ones. Their word for apple, “banerry”, seems to mix <i>banana</i> and <i>cherry</i>.</li>
-    <li><b>They keep learning as adults.</b> Zebra finches learn their song in a short window when young and then stop. Parrots are <i>open-ended</i> learners: they can learn new sounds throughout their lives. Adult humans are also open-ended. It is never too late.</li>
+    <li><b>Learn whole phrases.</b> Say a chunk like <i>Ich hätte gern</i> as one unit. The grammar behind it comes later.</li>
+    <li><b>Learn with others.</b> In a 1994 study by Irene Pepperberg, live tutoring taught grey parrots better than video or audio recordings.</li>
+    <li><b>Practise alone, out loud.</b> Parrots try out sounds when no one is around. Their brains also have an extra “shell” around the vocal learning system, found in 2015, which may help explain why they imitate so well.</li>
+    <li><b>Keep going at any age.</b> Parrots are <i>open-ended</i> learners: they can pick up new sounds all their lives. So can you.</li>
   </ul>
-</section>
-<section>
-  <h2>Do parrots learn in chunks?</h2>
-  <p>Partly. Owners report that pet parrots often pick up whole phrases as one unit, such as “Wie geht’s?” or “Hallo, mein Schatz”, and repeat them with the speaker’s exact tone. The best lab evidence for chunks comes from their songbird cousins: Bengalese finches learn their song as fixed runs of syllables, called chunks, which they then string together in flexible orders. Budgerigar song has been shown to have consonant- and vowel-like building blocks, but nobody has yet proved that parrots learn speech chunk by chunk. So treat chunking as a well-supported idea from bird song, not a proven fact about parrots.</p>
-  <p>The human side is clearer. Linguists call ready-made phrases <i>formulaic sequences</i>. Studies of second-language speakers link using them with more fluent speech, because pulling a whole phrase from memory takes less effort than building it word by word in real time. Nick Ellis describes how these chunks “seed” later grammar. You use <i>Ich hätte gern</i> long before you know it is Konjunktiv II, and later the rule explains something you already say.</p>
-</section>
-<section>
-  <h2>What this means for how you learn</h2>
-  ${table(['Parrot habit', 'Your version', 'Where Akoo does it'], [
-    ['Copies whole phrases', 'Learn 5 new chunks a week and say them as one unit', 'This page, and the Sprechen box in every lesson'],
-    ['Learns from a flock', 'Find people: a tandem partner, a tutor, a class', 'The weekly speaking slot in your plan'],
-    ['Model/rival', 'Watch two speakers talk (podcasts, Easy German street interviews), then take a role', 'Example sentences with ▶ hören'],
-    ['Words tied to wants', 'Learn the words for your life first: your food, your job, your city', 'Lessons use travel, home and work themes'],
-    ['Solo sound play', 'Talk to yourself: describe what you are doing, in German, out loud', '“Nachsprechen”, then say it again without the audio'],
-    ['Recombines', 'Swap one word in a chunk: Ich hätte gern einen Tee, … ein Wasser', 'The chips under each 3D scene'],
-    ['Open-ended learner', 'Age is no excuse. Steady weekly hours beat talent', 'One rule a week, 25 weeks of grammar'],
-  ])}
-  <p>One honest limit: a parrot can repeat a phrase without knowing what it means. Alex mattered because his words were tied to real objects and wants. So never learn a chunk without its meaning. Every phrase on this site comes with an English line.</p>
+  <p>One limit: a parrot can repeat a phrase without knowing what it means. Never learn a chunk without its meaning.</p>
 </section>
 <section>
   <h2>Starter chunks</h2>
@@ -135,8 +96,56 @@
     <p>Pick three starter chunks. Say each one 10 times today: first with the audio, then without it, then while doing something else, like cooking or walking. Tomorrow, swap one word in each (Ich komme aus <i>Kumasi</i>, Ich hätte gern einen <i>Tee</i>).</p>
   </div>
 </section>
-<section>
-  <h2>Sources</h2>
+<section id="protect">
+  <div class="try">
+    <h3>Protect the real Akoo</h3>
+    <p>The bird this app is named after is in trouble. The grey parrot has been listed as <b>Endangered</b> on the IUCN Red List since 2016, mainly because of trapping for the pet trade and loss of forest. In Ghana, a study published in 2016 found its numbers had fallen by 90 to 99% since 1992: the parrot was “virtually eliminated” from the country whose language gave Akoo its name.</p>
+    <details class="more">
+      <summary>What the World Parrot Trust does</summary>
+    <p>The <a href="https://parrots.org/about-wpt/programs-projects/grey-parrot-protection/" target="_blank" rel="noopener">World Parrot Trust’s Grey Parrot Program</a> has worked to save the species since 2001. Its work includes:</p>
+    <ul>
+      <li><b>Stopping the trade:</b> it helped enforce wildlife laws across West and Central Africa, and campaigned successfully to move the species to CITES Appendix I, which bans international commercial trade.</li>
+      <li><b>Rescue and release:</b> it has rescued, treated and returned hundreds of trafficked parrots to the wild, with a mobile veterinary team and care centres.</li>
+      <li><b>Research and habitat:</b> it studies wild populations and works with local communities to protect forests and nesting trees.</li>
+      <li><b>Local partners:</b> it trains in-country teams in veterinary care, rescue, nest monitoring and law enforcement.</li>
+    </ul>
+    </details>
+    <p>How you can help:</p>
+    <ul>
+      <li>Never buy a wild-caught parrot. If you want a bird, ask where it came from.</li>
+      <li>Share this page or the Trust’s program with friends, especially in Ghana and West Africa.</li>
+      <li><a href="https://parrots.org/donate/" target="_blank" rel="noopener">Donate to the World Parrot Trust</a>.</li>
+    </ul>
+    <p class="fine">Akoo is an independent learning project and is not affiliated with the World Parrot Trust. Sources: <a href="https://parrots.org/about-wpt/programs-projects/grey-parrot-protection/" target="_blank" rel="noopener">World Parrot Trust</a>, <a href="https://datazone.birdlife.org/species/factsheet/grey-parrot-psittacus-erithacus/details" target="_blank" rel="noopener">BirdLife International / IUCN Red List</a>, Annorbah, Collar &amp; Marsden (2016), <i>Ibis</i>.</p>
+  </div>
+</section>
+<section id="science">
+  <details class="more">
+    <summary>Read more: how parrots learn, with sources</summary>
+  <h3>How parrots learn to speak</h3>
+  <ul>
+    <li><b>They are vocal learners.</b> Very few animals can copy new sounds: humans, songbirds, parrots, hummingbirds, and a few mammals such as bats, whales and elephants. In 2015 Duke researchers found that parrot brains have a “core” vocal learning system wrapped in an extra “shell”. Other songbirds lack the shell, and the team suggests it may help explain why parrots are such good imitators.</li>
+    <li><b>They learn from a flock, not from a speaker.</b> In the wild, a young parrot copies the calls of its group. A pet parrot treats its human family as its flock. Early lab attempts to teach mimic birds with recorded voices in isolation taught them little or nothing.</li>
+    <li><b>Social, meaningful practice works best.</b> Irene Pepperberg trained Alex, an African grey, with the <i>model/rival</i> method. Two people take turns: one asks “What’s this?”, the other answers and gets the object as a reward. The trainers swap roles, so the bird sees that words are a two-way exchange. Labels were for things Alex actually wanted. In her 1994 study, live tutoring beat video and audio recordings.</li>
+    <li><b>They practise alone.</b> Pepperberg recorded the parrots talking to themselves when no one was around, trying out sounds and new combinations. It is like a toddler talking in the cot before sleep.</li>
+    <li><b>They recombine what they know.</b> The lab’s birds built new labels from old ones. Their word for apple, “banerry”, seems to mix <i>banana</i> and <i>cherry</i>.</li>
+    <li><b>They keep learning as adults.</b> Zebra finches learn their song in a short window when young and then stop. Parrots are <i>open-ended</i> learners: they can learn new sounds throughout their lives. Adult humans are also open-ended. It is never too late.</li>
+  </ul>
+  <h3>Do parrots learn in chunks?</h3>
+  <p>Partly. Owners report that pet parrots often pick up whole phrases as one unit, such as “Wie geht’s?” or “Hallo, mein Schatz”, and repeat them with the speaker’s exact tone. The best lab evidence for chunks comes from their songbird cousins: Bengalese finches learn their song as fixed runs of syllables, called chunks, which they then string together in flexible orders. Budgerigar song has been shown to have consonant- and vowel-like building blocks, but nobody has yet proved that parrots learn speech chunk by chunk. So treat chunking as a well-supported idea from bird song, not a proven fact about parrots.</p>
+  <p>The human side is clearer. Linguists call ready-made phrases <i>formulaic sequences</i>. Studies of second-language speakers link using them with more fluent speech, because pulling a whole phrase from memory takes less effort than building it word by word in real time. Nick Ellis describes how these chunks “seed” later grammar. You use <i>Ich hätte gern</i> long before you know it is Konjunktiv II, and later the rule explains something you already say.</p>
+  <h3>What this means for how you learn</h3>
+  ${table(['Parrot habit', 'Your version', 'Where Akoo does it'], [
+    ['Copies whole phrases', 'Learn 5 new chunks a week and say them as one unit', 'This page, and the Sprechen box in every lesson'],
+    ['Learns from a flock', 'Find people: a tandem partner, a tutor, a class', 'The weekly speaking slot in your plan'],
+    ['Model/rival', 'Watch two speakers talk (podcasts, Easy German street interviews), then take a role', 'Example sentences with ▶ hören'],
+    ['Words tied to wants', 'Learn the words for your life first: your food, your job, your city', 'Lessons use travel, home and work themes'],
+    ['Solo sound play', 'Talk to yourself: describe what you are doing, in German, out loud', '“Nachsprechen”, then say it again without the audio'],
+    ['Recombines', 'Swap one word in a chunk: Ich hätte gern einen Tee, … ein Wasser', 'The chips under each 3D scene'],
+    ['Open-ended learner', 'Age is no excuse. Steady weekly hours beat talent', 'One rule a week, 25 weeks of grammar'],
+  ])}
+  <p>One honest limit: a parrot can repeat a phrase without knowing what it means. Alex mattered because his words were tied to real objects and wants. So never learn a chunk without its meaning. Every phrase on this site comes with an English line.</p>
+  <h3>Sources</h3>
   <ul class="sources">
     <li>Chakraborty et al. (2015), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4479475" target="_blank" rel="noopener">Core and shell song systems unique to the parrot brain</a>, PLoS ONE. Summary: <a href="https://today.duke.edu/2015/06/parrotshells" target="_blank" rel="noopener">Duke Today</a>.</li>
     <li>Pepperberg (1994), <a href="https://sora.unm.edu/sites/default/files/journals/auk/v111n02/p0300-p0313.pdf" target="_blank" rel="noopener">Vocal learning in grey parrots: effects of social interaction, reference and context</a>, The Auk.</li>
@@ -147,6 +156,7 @@
     <li>Ellis (2012), <a href="https://public.websites.umich.edu/~ncellis/NickEllis/Publications_files/ARAL2012offprint.pdf" target="_blank" rel="noopener">Formulaic language and second language acquisition: Zipf and the phrasal teddy bear</a>.</li>
     <li>Wang &amp; Christiansen (2024), <a href="https://files.eric.ed.gov/fulltext/EJ1457275.pdf" target="_blank" rel="noopener">chunking and second-language processing</a>; François &amp; Albakry (2021), <a href="https://scholarspace.manoa.hawaii.edu/server/api/core/bitstreams/4cfac547-6780-4c56-bdaa-7776823c329b/content" target="_blank" rel="noopener">formulaic sequences and speaking fluency</a>.</li>
   </ul>
+  </details>
 </section>`,
     quiz: [
       { type: 'pick', q: 'In Pepperberg’s 1994 study, which kind of tutoring worked best for the grey parrots?', opts: ['Live tutoring with two people (model/rival)', 'Audio recordings played on repeat', 'Video recordings'], a: 0, why: 'Live, social tutoring with words tied to real objects beat both kinds of recording.' },

@@ -154,10 +154,10 @@
   // Later changes only update the number: adding a button mid-lesson would push the page down under the reader.
   const todayText = n => `Today: ${n} to review →`;
   function today(s) {
-    const head = document.querySelector('main .head'), old = document.querySelector('.today');
+    const head = document.querySelector('main .head .jump') || document.querySelector('main .head'), old = document.querySelector('.today');
     if (old) old.remove();
     const n = s ? dueNow().length : 0;
-    if (head && n) head.insertAdjacentHTML('beforeend', `<p class="today"><a class="btn" href="#review">${todayText(n)}</a></p>`);
+    if (head && n) head.insertAdjacentHTML('afterbegin', `<p class="today"><a class="btn" href="#review">${todayText(n)}</a></p>`);
   }
   P.onChange(() => { const a = document.querySelector('.today a'); if (!a) return; const n = dueNow().length; if (n) a.textContent = todayText(n); else a.parentNode.remove(); });
   window.addEventListener('hashchange', paintLink);
